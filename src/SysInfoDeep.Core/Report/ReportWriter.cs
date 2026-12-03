@@ -172,50 +172,55 @@ public static class ReportWriter
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Plain-text report: no tables, no column alignment and no indentation (owner's decision, 2026-12-03).
+    /// Only normal paragraphs and list items that start with "- " so the file stays readable in any editor.
+    /// </summary>
     public static string BuildText(Passport passport, string json, string dataHash)
     {
         var builder = new StringBuilder();
         var machine = passport.Machine;
-        const int width = 92;
+        const int width = 80;
+        string sectionLine = new string('-', width);
 
         builder.AppendLine(new string('=', width));
-        builder.AppendLine(Center($"ПАСПОРТ ЖЕЛЕЗА — {machine.HostName}", width));
+        builder.AppendLine($"ПАСПОРТ ЖЕЛЕЗА — {machine.HostName}");
         builder.AppendLine(new string('=', width));
-        builder.AppendLine($"Дата проверки   : {Format.DateTime(passport.StartedAt.ToLocalTime())}");
-        builder.AppendLine($"Программа       : SysInfoDeep {machine.ToolVersion} ({machine.RuntimeVersion})");
-        builder.AppendLine($"Машина          : {Join(machine.Manufacturer, machine.Model)}");
-        builder.AppendLine($"Windows         : {machine.OsName} {machine.OsVersion} ({machine.Architecture})");
-        builder.AppendLine($"Права           : {(machine.IsElevated ? "администратор (полная проверка)" : "ограниченные (часть проверок пропущена)")}");
-        builder.AppendLine($"Время проверки  : {Format.Duration(passport.Duration)}");
-        builder.AppendLine($"ИТОГ            : {Format.VerdictSymbol(passport.Overall)} {Format.VerdictWord(passport.Overall)}");
+        builder.AppendLine();
+        builder.AppendLine($"Дата проверки: {Format.DateTime(passport.StartedAt.ToLocalTime())}");
+        builder.AppendLine($"Программа: SysInfoDeep {machine.ToolVersion} ({machine.RuntimeVersion})");
+        builder.AppendLine($"Машина: {Join(machine.Manufacturer, machine.Model)}");
+        builder.AppendLine($"Windows: {machine.OsName} {machine.OsVersion} ({machine.Architecture})");
+        builder.AppendLine($"Права: {(machine.IsElevated ? "администратор (полная проверка)" : "ограниченные (часть проверок пропущена)")}");
+        builder.AppendLine($"Время проверки: {Format.Duration(passport.Duration)}");
+        builder.AppendLine($"ИТОГ: {Format.VerdictWord(passport.Overall)}");
         builder.AppendLine();
 
         builder.AppendLine("СВОДКА");
-        builder.AppendLine(new string('-', width));
+        builder.AppendLine(sectionLine);
+        builder.AppendLine();
         foreach (var finding in passport.Findings)
         {
-            string line = $"{finding.Title} — {Format.VerdictWord(finding.Verdict)}";
-            builder.AppendLine(line);
-            builder.AppendLine(Wrap("   Заявлено: " + finding.Claimed, width));
-            builder.AppendLine(Wrap("   Реально : " + finding.Actual, width));
-            builder.AppendLine(Wrap("   Вердикт : " + finding.Summary, width));
+            builder.AppendLine($"{finding.Title} — {Format.VerdictWord(finding.Verdict)}");
+            builder.AppendLine(WrapPlain("Заявлено: " + finding.Claimed, width));
+            builder.AppendLine(WrapPlain("Реально: " + finding.Actual, width));
+            builder.AppendLine(WrapPlain("Почему: " + finding.Summary, width));
             builder.AppendLine();
         }
 
         foreach (var finding in passport.Findings)
         {
-            builder.AppendLine();
             builder.AppendLine($"{finding.Title.ToUpperInvariant()} — {Format.VerdictWord(finding.Verdict)}");
-            builder.AppendLine(new string('-', width));
-            builder.AppendLine(Wrap("Заявлено: " + finding.Claimed, width));
-            builder.AppendLine(Wrap("Реально : " + finding.Actual, width));
-            builder.AppendLine(Wrap("Вывод   : " + finding.Summary, width));
+            builder.AppendLine(sectionLine);
+            builder.AppendLine(WrapPlain("Заявлено: " + finding.Claimed, width));
+            builder.AppendLine(WrapPlain("Реально: " + finding.Actual, width));
+            builder.AppendLine(WrapPlain("Вывод: " + finding.Summary, width));
             if (finding.Evidence.Count > 0)
             {
                 builder.AppendLine("Улики:");
                 foreach (var evidence in finding.Evidence)
                 {
-                    builder.AppendLine(Wrap($"  - {evidence.Source}: {evidence.Detail}", width));
+                    builder.AppendLine(WrapPlain($"- {evidence.Source}: {evidence.Detail}", width));
                 }
             }
 
@@ -224,29 +229,31 @@ public static class ReportWriter
                 builder.AppendLine("Ограничения проверки:");
                 foreach (var limitation in finding.Limitations)
                 {
-                    builder.AppendLine(Wrap("  - " + limitation, width));
+                    builder.AppendLine(WrapPlain("- " + limitation, width));
                 }
             }
+
+            builder.AppendLine();
         }
 
         if (passport.Notes.Count > 0)
         {
-            builder.AppendLine();
             builder.AppendLine("ПРИМЕЧАНИЯ");
-            builder.AppendLine(new string('-', width));
+            builder.AppendLine(sectionLine);
             foreach (var note in passport.Notes)
             {
-                builder.AppendLine(Wrap("- " + note, width));
+                builder.AppendLine(WrapPlain("- " + note, width));
             }
+
+            builder.AppendLine();
         }
 
-        builder.AppendLine();
         builder.AppendLine("СЫРЫЕ ДАННЫЕ (JSON)");
-        builder.AppendLine(new string('-', width));
+        builder.AppendLine(sectionLine);
         builder.AppendLine(json);
         builder.AppendLine();
         builder.AppendLine("КОНТРОЛЬ ЦЕЛОСТНОСТИ");
-        builder.AppendLine(new string('-', width));
+        builder.AppendLine(sectionLine);
         builder.AppendLine("SHA-256 данных: " + dataHash);
         builder.AppendLine("Отчёт создан локально; серийные номера и ключи остаются в этом файле.");
         builder.AppendLine();
@@ -279,35 +286,39 @@ public static class ReportWriter
 
     private static string Cell(string value) => value.Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", " ").Replace("\n", " ");
 
-    private static string Center(string value, int width) =>
-        value.Length >= width ? value : new string(' ', (width - value.Length) / 2) + value;
-
-    private static string Wrap(string value, int width)
+    /// <summary>
+    /// Plain paragraph wrapper for the .txt report: collapses whitespace, keeps no indentation and
+    /// lets continuation lines start at column 0, so a wrapped item never loses its "- " marker.
+    /// </summary>
+    private static string WrapPlain(string value, int width)
     {
-        if (value.Length <= width)
+        string text = string.Join(' ', value
+            .Replace("\r", " ", StringComparison.Ordinal)
+            .Replace("\n", " ", StringComparison.Ordinal)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        if (text.Length <= width)
         {
-            return value;
+            return text;
         }
 
         var builder = new StringBuilder();
-        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string indent = value.StartsWith("   ", StringComparison.Ordinal) ? "   " : string.Empty;
         int lineLength = 0;
 
-        foreach (var word in words)
+        foreach (var word in text.Split(' '))
         {
             if (lineLength == 0)
             {
-                builder.Append(indent).Append(word);
-                lineLength = indent.Length + word.Length;
+                builder.Append(word);
+                lineLength = word.Length;
                 continue;
             }
 
             if (lineLength + 1 + word.Length > width)
             {
                 builder.AppendLine();
-                builder.Append(indent).Append(word);
-                lineLength = indent.Length + word.Length;
+                builder.Append(word);
+                lineLength = word.Length;
             }
             else
             {

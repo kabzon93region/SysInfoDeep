@@ -68,6 +68,39 @@ public sealed class ReportWriterTests
     }
 
     [Fact]
+    public void TextReportStaysPlainWithoutTablesOrIndentation()
+    {
+        // Owner's decision 2026-12-03: the .txt report has no tables and no indentation;
+        // only paragraphs and list items that start with "- " (FR-017, SC-006).
+        string longDetail = "длинная улика";
+        string longLimitation = "длинное ограничение";
+        for (int i = 0; i < 30; i++)
+        {
+            longDetail += " слово";
+            longLimitation += " текст";
+        }
+
+        var finding = TestData.Finding(ComponentId.Storage, Verdict.Suspicious) with
+        {
+            Evidence = new[] { new Evidence("Диск", longDetail) },
+            Limitations = new[] { longLimitation },
+        };
+
+        string text = ReportWriter.BuildText(TestData.Passport(finding), "{\"a\":1}", "hash");
+
+        // Only the human-readable part is checked: the raw JSON block keeps its own indentation on purpose.
+        int jsonStart = text.IndexOf("СЫРЫЕ ДАННЫЕ (JSON)", StringComparison.Ordinal);
+        Assert.True(jsonStart > 0);
+        string[] lines = text[..jsonStart].Split('\n');
+
+        Assert.DoesNotContain(lines, line => line.StartsWith(' ') || line.StartsWith('\t'));
+        Assert.DoesNotContain(lines, line => line.Contains("  - ", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("- Диск: длинная улика", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("- длинное ограничение", StringComparison.Ordinal));
+        Assert.Contains("СВОДКА", text);
+    }
+
+    [Fact]
     public void MarkdownEscapesTablePipes()
     {
         var finding = TestData.Finding(ComponentId.Cpu, Verdict.Ok) with { Claimed = "имя|с|чертой" };
