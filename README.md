@@ -18,9 +18,11 @@ CPU-Z, GPU-Z, HWiNFO, AIDA64 — **закрытые**, исходников не
 
 ## Документы
 
+- [docs/PLAN.md](docs/PLAN.md) — **актуализированный план исполнения** (авторитетный).
 - [docs/SPEC.md](docs/SPEC.md) — **требования** (FR/SC/EC, capability map, границы).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — **описание** (модули, иерархия доверия, интеграции).
-- [docs/ROADMAP.md](docs/ROADMAP.md) — **план** (3-дневный MVP + M3/M4).
+- [docs/ROADMAP.md](docs/ROADMAP.md) — обзор вех (3-дневный MVP + M3/M4).
+- [docs/EXECUTOR-PROMPT.md](docs/EXECUTOR-PROMPT.md) — промпт для ИИ-исполнителя плана.
 - [docs/RESEARCH.md](docs/RESEARCH.md) — исследование (механизмы обмана, инструменты, источники).
 - [docs/REUSE.md](docs/REUSE.md) — лицензии и переиспользование.
 - [tasks/plan.md](tasks/plan.md), [tasks/todo.md](tasks/todo.md) — технический план и задачи (черновик).
