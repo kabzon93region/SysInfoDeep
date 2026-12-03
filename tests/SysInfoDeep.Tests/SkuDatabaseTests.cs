@@ -138,4 +138,68 @@ public sealed class SkuDatabaseTests
         Assert.Contains("UHD Graphics 620", database.FindGpu(0x8086, 0x5917)!.Name);
         Assert.Contains("Vega", database.FindGpu(0x1002, 0x15D8)!.Name);
     }
+
+    [Fact]
+    public void IntelMobileLineStartsAtFirstGeneration()
+    {
+        var database = SkuDatabase.Default;
+
+        // 1st gen Core (Westmere mobile), 2nd gen, 3rd gen, and a 2025 part: the whole mobile line is known.
+        Assert.NotNull(database.FindSignature("GenuineIntel", 6, 37));
+        Assert.NotNull(database.FindSignature("GenuineIntel", 6, 42));
+        Assert.NotNull(database.FindSignature("GenuineIntel", 6, 58));
+        Assert.NotNull(database.FindSignature("GenuineIntel", 6, 141));
+        Assert.NotNull(database.FindSignature("GenuineIntel", 6, 189));
+
+        Assert.True(database.FindSignature("GenuineIntel", 6, 37)!.MentionsName("Intel(R) Core(TM) i5-560M CPU @ 2.67GHz"));
+        Assert.True(database.FindSignature("GenuineIntel", 6, 60)!.MentionsName("Intel(R) Core(TM) i7-4610M CPU @ 3.00GHz"));
+        Assert.True(database.FindSignature("GenuineIntel", 6, 141)!.MentionsName("Intel(R) Core(TM) i7-11800H @ 2.30GHz"));
+    }
+
+    [Theory]
+    // A spread of real mobile parts from every generation: each name must be recognised by the
+    // signature of its own silicon, so a genuine laptop is never reported as a contradiction.
+    [InlineData(37, "Intel(R) Core(TM) i5-560M CPU @ 2.67GHz")]
+    [InlineData(42, "Intel(R) Core(TM) i5-2430M CPU @ 2.40GHz")]
+    [InlineData(58, "Intel(R) Core(TM) i7-3630QM CPU @ 2.40GHz")]
+    [InlineData(60, "Intel(R) Core(TM) i7-4610M CPU @ 3.00GHz")]
+    [InlineData(69, "Intel(R) Core(TM) i7-4500U CPU @ 1.80GHz")]
+    [InlineData(61, "Intel(R) Core(TM) i7-5500U CPU @ 2.40GHz")]
+    [InlineData(78, "Intel(R) Core(TM) i7-6500U CPU @ 2.50GHz")]
+    [InlineData(94, "Intel(R) Core(TM) i7-6700HQ CPU @ 2.60GHz")]
+    [InlineData(142, "Intel(R) Core(TM) i5-8250U CPU @ 1.60GHz")]
+    [InlineData(142, "Intel(R) Pentium(R) Gold 4415U CPU @ 2.30GHz")]
+    [InlineData(158, "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz")]
+    [InlineData(158, "Intel(R) Xeon(R) E3-1505M v6 @ 3.00GHz")]
+    [InlineData(126, "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz")]
+    [InlineData(166, "Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz")]
+    [InlineData(165, "Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz")]
+    [InlineData(140, "Intel(R) Core(TM) i7-1165G7 @ 2.80GHz")]
+    [InlineData(141, "Intel(R) Core(TM) i7-11800H @ 2.30GHz")]
+    [InlineData(154, "12th Gen Intel(R) Core(TM) i7-12700H")]
+    [InlineData(186, "13th Gen Intel(R) Core(TM) i9-13900H")]
+    [InlineData(190, "Intel(R) N100")]
+    [InlineData(172, "Intel(R) Core(TM) Ultra 7 155H")]
+    [InlineData(189, "Intel(R) Core(TM) Ultra 7 258V")]
+    public void RealMobileCpuNameBelongsToItsSiliconFamily(int model, string name)
+    {
+        var signature = SkuDatabase.Default.FindSignature("GenuineIntel", 6, model);
+
+        Assert.NotNull(signature);
+        Assert.True(signature!.MentionsName(name), $"{name} not recognised by {signature.Name}");
+    }
+
+    [Fact]
+    public void IntelIntegratedGraphicsAreCoveredExhaustively()
+    {
+        var database = SkuDatabase.Default;
+        int intel = database.Gpus.Count(gpu => gpu.Vendor == "Intel");
+
+        Assert.True(intel >= 300, $"expected the full Intel display list, got {intel}");
+        Assert.Contains("HD Graphics 520", database.FindGpu(0x8086, 0x1916)!.Name);
+        Assert.Contains("UHD", database.FindGpu(0x8086, 0x4E71)!.Name);
+        Assert.Contains("Iris", database.FindGpu(0x8086, 0x8A56)!.Name);
+        // Integrated graphics share system memory, so the database must not claim a VRAM figure.
+        Assert.Equal(0, database.FindGpu(0x8086, 0x1916)!.VramBytes);
+    }
 }
