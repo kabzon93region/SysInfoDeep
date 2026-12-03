@@ -1,0 +1,218 @@
+using SysInfoDeep.Core.Models;
+using SysInfoDeep.Core.Probes;
+using SysInfoDeep.Core.Sku;
+
+namespace SysInfoDeep.Core.Analysis;
+
+/// <summary>
+/// CPU verdict (FR-005, FR-016, SC-002). The claim is the name Windows shows; the truth is
+/// the CPUID signature plus cache topology, checked against the offline SKU database.
+/// </summary>
+public static class CpuAnalyzer
+{
+    public static ComponentFinding Analyze(CpuIdentity identity, CpuNameReport names, SkuDatabase database)
+    {
+        var evidence = new List<Evidence>();
+        var raw = new Dictionary<string, string>(StringComparer.Ordinal);
+        var limitations = new List<string>();
+
+        string claimed = string.IsNullOrWhiteSpace(names.ClaimedName) ? identity.BrandString : names.ClaimedName;
+        int cores = identity.PhysicalCores;
+        int threads = identity.LogicalProcessors;
+        long l3 = identity.LastLevelCacheBytes;
+        string coresSource = "CPUID";
+
+        // A hypervisor rewrites CPUID topology: on this machine (Hyper-V/VBS) the AMD leaves
+        // reported 16 cores for an 8-core chip. Under a hypervisor the OS core count is the more
+        // honest source, and the core-count verdict check is skipped in favour of cache evidence.
+        if (identity.HypervisorPresent && names.OsCores is > 0 && names.OsCores.Value != cores)
+        {
+            cores = names.OsCores.Value;
+            coresSource = "Windows (под гипервизором)";
+        }
+
+        var signature = database.FindSignature(identity.Vendor, identity.Family, identity.Model);
+        var claim = database.FindClaim(claimed)
+                    ?? database.FindClaim(identity.BrandString)
+                    ?? database.FindClaim(string.Join(" ", names.Levels.Select(l => l.Name)));
+
+        string actual = DescribeActual(identity, signature, cores, threads);
+
+        // Raw values: report files only, never the console (FR-023).
+        raw["cpuid.vendor"] = identity.Vendor;
+        raw["cpuid.family"] = identity.Family.ToString();
+        raw["cpuid.model"] = identity.Model.ToString();
+        raw["cpuid.stepping"] = identity.Stepping.ToString();
+        raw["cpuid.signature"] = identity.Signature;
+        raw["cpuid.brand"] = identity.BrandString;
+        raw["cpuid.cores"] = cores.ToString();
+        raw["cpuid.coresSource"] = coresSource;
+        raw["cpuid.coresRaw"] = identity.PhysicalCores.ToString();
+        raw["cpuid.threads"] = threads.ToString();
+        raw["cpuid.l3Bytes"] = l3.ToString();
+        raw["cpuid.hypervisor"] = identity.HypervisorPresent ? identity.HypervisorVendor : "нет";
+        raw["wmi.cores"] = names.OsCores?.ToString() ?? string.Empty;
+        raw["wmi.threads"] = names.OsThreads?.ToString() ?? string.Empty;
+        raw["smbios.cores"] = names.SmbiosCores?.ToString() ?? string.Empty;
+        raw["smbios.threads"] = names.SmbiosThreads?.ToString() ?? string.Empty;
+        foreach (var cache in identity.Caches)
+        {
+            raw[$"cpuid.cache.L{cache.Level}.{cache.Kind}.bytes"] = cache.SizeBytes.ToString();
+        }
+
+        foreach (var level in names.Levels)
+        {
+            raw["name." + level.Source] = level.Name;
+        }
+
+        evidence.Add(new Evidence("CPUID", $"Производитель: {identity.VendorName}; подпись: {identity.Signature} (family {identity.Family}, model {identity.Model}, stepping {identity.Stepping})."));
+        evidence.Add(new Evidence("CPUID", $"{cores} {Plural(cores, "ядро", "ядра", "ядер")} и {threads} {Plural(threads, "поток", "потока", "потоков")}; кэш: {identity.CacheSummary}."));
+        if (!string.Equals(coresSource, "CPUID", StringComparison.Ordinal))
+        {
+            evidence.Add(new Evidence("Уточнение", $"Ядер по CPUID: {identity.PhysicalCores}; под гипервизором считаем по Windows: {cores}."));
+        }
+        evidence.Add(new Evidence("Имя CPUID", string.IsNullOrWhiteSpace(identity.BrandString) ? "строка имени пустая" : identity.BrandString));
+
+        foreach (var mismatch in names.Mismatches)
+        {
+            evidence.Add(new Evidence("Расхождение имён", mismatch));
+        }
+
+        if (identity.HypervisorPresent)
+        {
+            bool microsoftHypervisor = identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+            evidence.Add(new Evidence("Гипервизор", microsoftHypervisor
+                ? "Windows работает с включённой виртуализацией (Hyper-V/VBS): часть данных приходит от гипервизора, программные проверки ненадёжны (EC-001)."
+                : $"CPUID сообщает о гипервизоре{(identity.HypervisorVendor.Length > 0 ? " " + identity.HypervisorVendor : string.Empty)}; данные о железе внутри виртуальной машины ненадёжны (EC-001)."));
+        }
+
+        Verdict verdict = Verdict.Ok;
+        string summary;
+
+        bool vendorContradiction =
+            (identity.Vendor == "GenuineIntel" && MentionsAmd(identity.BrandString)) ||
+            (identity.Vendor == "AuthenticAMD" && MentionsIntel(identity.BrandString));
+
+        bool coreContradiction = claim is not null
+            && !identity.HypervisorPresent
+            && (cores < claim.MinCores || threads < claim.MinThreads);
+        bool cacheContradiction = claim is not null && l3 > 0 && l3 < claim.MinL3Bytes;
+
+        if (vendorContradiction)
+        {
+            verdict = Verdict.Fake;
+            summary = $"Имя процессора «{identity.BrandString}» не совпадает с производителем по CPUID ({identity.VendorName}).";
+        }
+        else if (coreContradiction || cacheContradiction)
+        {
+            verdict = Verdict.Fake;
+            summary =
+                $"Заявлено «{claim!.Name}» (не меньше {claim.MinCores} ядер и {Format.BytesBinary(claim.MinL3Bytes)} кэша), " +
+                $"а процессор отдаёт {cores} {Plural(cores, "ядро", "ядра", "ядер")}, {threads} {Plural(threads, "поток", "потока", "потоков")} и {Format.BytesBinary(l3)} кэша.";
+        }
+        else if (signature is not null && claim is not null && !signature.MentionsName(claim.Name) && claim.Class > signature.Class)
+        {
+            verdict = Verdict.Fake;
+            summary = $"Имя «{claim.Name}» не сходится с CPUID: по подписи и кэшу это {signature.Name}.";
+        }
+        else if (signature is not null && claim is not null && !signature.MentionsName(claim.Name))
+        {
+            verdict = Verdict.Suspicious;
+            summary = $"Имя «{claim.Name}» не встречается у семейства {signature.Name}, которое сообщает CPUID: возможно, строка имени изменена.";
+        }
+        else if (signature is not null && (!signature.CoresInRange(cores) || !signature.L3InRange(l3)))
+        {
+            verdict = Verdict.Suspicious;
+            summary = $"Подпись CPUID указывает на {signature.Name}, но параметры ({cores} ядер, {Format.BytesBinary(l3)} кэша) выходят за обычные для этого семейства.";
+        }
+        else if (signature is not null && claim is null && !signature.MentionsName(identity.BrandString))
+        {
+            verdict = Verdict.Suspicious;
+            summary = $"Имя «{identity.BrandString}» не относится к семейству {signature.Name}, которое сообщает CPUID.";
+        }
+        else if (names.Mismatches.Count > 0)
+        {
+            verdict = Verdict.Suspicious;
+            summary = "Уровни Windows называют процессор по-разному; запись в реестре или прошивке не совпадает с CPUID.";
+        }
+        else if (signature is null && claim is null)
+        {
+            verdict = Verdict.Ok;
+            limitations.Add("Модели нет в офлайн-базе: проверены подпись CPUID, кэш и число ядер, но не точное маркетинговое имя.");
+            summary = "Явных противоречий нет; точной записи для этой модели в офлайн-базе пока нет.";
+        }
+        else
+        {
+            summary = claim is not null
+                ? $"Заявленная модель «{claim.Name}» не противоречит CPUID: {cores} ядер, {threads} потоков, кэш {Format.BytesBinary(l3)}."
+                : "Заявленное имя совпадает с тем, что сообщает процессор, параметры в обычных пределах.";
+        }
+
+        if (identity.HypervisorPresent && verdict == Verdict.Ok)
+        {
+            // EC-001: inside a hypervisor software checks are unreliable, so the verdict is
+            // SUSPICIOUS (never FAKE). This includes Windows' own Hyper-V/VBS.
+            verdict = Verdict.Suspicious;
+            summary = identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)
+                ? "Windows работает с включённой виртуализацией (Hyper-V/VBS): программные проверки внутри гипервизора ненадёжны, для решающей проверки нужна загрузка без виртуализации (EC-001)."
+                : "Система работает под гипервизором (виртуальная машина): данные о железе могут быть подменены, для решающей проверки нужна обычная загрузка Windows (EC-001).";
+        }
+
+        if (!identity.HypervisorPresent && verdict == Verdict.Ok && names.Mismatches.Count == 0 && signature is null)
+        {
+            limitations.Add("Сигнатура CPUID отсутствует в seed-базе: полная база моделей появится позже (PLAN.md M3).");
+        }
+
+        return new ComponentFinding
+        {
+            Component = ComponentId.Cpu,
+            Title = "Процессор",
+            Verdict = verdict,
+            Claimed = string.IsNullOrWhiteSpace(claimed) ? "не указано" : claimed,
+            Actual = actual,
+            Summary = summary,
+            Evidence = evidence,
+            Raw = raw,
+            Limited = limitations.Count > 0,
+            Limitations = limitations,
+        };
+    }
+
+    private static string DescribeActual(CpuIdentity identity, CpuSignature? signature, int cores, int threads)
+    {
+        string name = signature?.Name ?? (string.IsNullOrWhiteSpace(identity.BrandString) ? "процессор без имени" : identity.BrandString);
+        return $"{name} — {cores} {Plural(cores, "ядро", "ядра", "ядер")}, " +
+               $"{threads} {Plural(threads, "поток", "потока", "потоков")}, кэш {identity.CacheSummary}";
+    }
+
+    private static bool MentionsAmd(string brand) =>
+        brand.Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("RYZEN", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("ATHLON", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("EPYC", StringComparison.OrdinalIgnoreCase);
+
+    private static bool MentionsIntel(string brand) =>
+        brand.Contains("INTEL", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("CELERON", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("PENTIUM", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("ATOM", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("XEON", StringComparison.OrdinalIgnoreCase) ||
+        brand.Contains("CORE I", StringComparison.OrdinalIgnoreCase);
+
+    internal static string Plural(int number, string one, string few, string many)
+    {
+        int mod100 = Math.Abs(number) % 100;
+        int mod10 = Math.Abs(number) % 10;
+        if (mod100 is >= 11 and <= 14)
+        {
+            return many;
+        }
+
+        return mod10 switch
+        {
+            1 => one,
+            2 or 3 or 4 => few,
+            _ => many,
+        };
+    }
+}

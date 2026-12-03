@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SysInfoDeep.Storage</RootNamespace>
+    <AssemblyName>SysInfoDeep.Storage</AssemblyName>
+    <Description>Disk passport and bundled FlashTester integration for SysInfoDeep.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SysInfoDeep.Core\SysInfoDeep.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Bundled FlashTester v0.4.1 (MIT). Extracted to %TEMP% at run time (FR-011, FR-024). -->
+    <EmbeddedResource Include="..\..\third_party\FlashTester\flashtester.exe" LogicalName="SysInfoDeep.Storage.flashtester.exe" />
+    <EmbeddedResource Include="..\..\third_party\FlashTester\LICENSE" LogicalName="SysInfoDeep.Storage.FlashTester.LICENSE.txt" />
+    <EmbeddedResource Include="..\..\third_party\FlashTester\README.md" LogicalName="SysInfoDeep.Storage.FlashTester.README.md" />
+  </ItemGroup>
+
+</Project>

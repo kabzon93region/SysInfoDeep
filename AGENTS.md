@@ -10,17 +10,18 @@
 - Документация: STANDARD. Спека `docs/SPEC.md` (утверждена). **Авторитетный план: `docs/PLAN.md`.**
 - Дедлайн первой партии: **2026-12-06**.
 
-## 2. Команды (фиксируются и проверяются на M0 — пока не выдумывать)
+## 2. Команды (проверены на M0, 2026-12-03)
 
 | Действие | Команда |
 |---|---|
-| Установка зависимостей | уточнить на M0 (NuGet restore) |
-| Сборка | план: `dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` |
-| Запуск | план: `SysInfoDeep.exe --quick --report passport.md` |
-| Тесты | план: `dotnet test` |
-| Линт / формат | уточнить на M0 |
+| Установка зависимостей | `dotnet restore SysInfoDeep.sln` (выполняется и при build/test) |
+| Сборка портативного exe | `powershell -ExecutionPolicy Bypass -File tools\build-release.ps1` → `artifacts\win-x64\SysInfoDeep.exe` |
+| Сборка напрямую | `dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` |
+| Запуск | `SysInfoDeep.exe` (быстрая проверка, отчёты `.md`/`.txt` рядом с exe) |
+| Тесты | `dotnet test SysInfoDeep.sln` |
+| Линт / формат | отдельного линтера нет; анализаторы .NET включены в `dotnet build` (предупреждения) |
 
-Команды — **план**, не проверены запуском. После M0 заменить на проверенные.
+PowerShell-скрипты запускать через `powershell.exe -ExecutionPolicy Bypass -File ...` (политика выполнения на машине блокирует прямой запуск). Скрипты в `tools/` — только ASCII и с логированием в `%TEMP%`.
 
 ## 3. Структура
 

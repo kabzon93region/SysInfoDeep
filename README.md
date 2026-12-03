@@ -3,7 +3,8 @@
 **Честный паспорт железа ноутбука: что заявлено в Windows против того, что реально.**
 Выявление подделок CPU / RAM / SSD / GPU в дешёвых ноутбуках с маркетплейсов.
 
-> Статус: **спецификация / план (реализация не начата).** MVP на C#/.NET 8 к 2026-12-06.
+> Статус: **M0 выполнен** — портативный exe, идентификация CPU/RAM/диска/GPU, вердикты и отчёты `.md` + `.txt`.
+> Дальше: M1 — детект подделок на симулированных сценариях, M2 — обкатка на партии. Дедлайн MVP: **2026-12-06**.
 > Лицензия: MIT.
 
 ## Зачем
@@ -12,32 +13,63 @@
 
 Подтверждённые случаи и механизмы: [docs/RESEARCH.md](docs/RESEARCH.md).
 
-## Что можно переиспользовать
+## Как пользоваться
 
-CPU-Z, GPU-Z, HWiNFO, AIDA64 — **закрытые**, исходников нет. Но их функции есть в открытом виде: LibreHardwareMonitor (C#, MPL-2.0), FlashTester (Rust, MIT), CrystalDiskInfo (C++, MIT), VMAware (C++, MIT). Из них + свой код собираем единый инструмент. Разбор лицензий: [docs/REUSE.md](docs/REUSE.md).
+1. Скопируйте `SysInfoDeep.exe` на флешку или на рабочий стол проверяемого ноутбука.
+2. Запустите двойным кликом. Через несколько секунд появится сводка: заявлено → реально и вердикт по каждому компоненту.
+3. Рядом с программой появятся два файла отчёта: `.md` и `.txt`. Их можно показать продавцу или приложить к спору.
+
+Проверка работает без установки, без .NET на целевой машине и без сети. Системный диск никогда не записывается.
+
+```
+SysInfoDeep.exe                         быстрая проверка (по умолчанию)
+SysInfoDeep.exe --list                  показать диски и их номера
+SysInfoDeep.exe --probe 1 --i-understand-data-loss
+                                        проверить реальный объём диска (СТИРАЕТ данные на нём)
+SysInfoDeep.exe --out D:\reports        сохранить отчёты в папку
+SysInfoDeep.exe --batch-dir D:\batch    режим партии: отчёт на каждую машину + index.csv
+SysInfoDeep.exe --help                  справка на русском
+```
+
+Отчёты всегда сохраняются в `.md` и `.txt` (FR-017). По умолчанию — рядом с программой; если задана папка (`--out`/`--report`), то в неё. Когда папка недоступна для записи, программа пробует временную папку, затем папку программы и текущую папку, и сообщает фактический путь. Коды возврата: `0` — всё в порядке, `1` — подозрительно, `2` — подделка, `3` — ошибка, `64` — неверные параметры.
+
+## Сборка и тесты (проверено на M0)
+
+```
+dotnet test SysInfoDeep.sln
+powershell -ExecutionPolicy Bypass -File tools\build-release.ps1
+```
+
+`build-release.ps1` делает `dotnet publish` в режиме `--self-contained -r win-x64 -p:PublishSingleFile=true` и печатает SHA-256 готового exe. Сборка одной командой вручную:
+
+```
+dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+## Устройство
+
+- `src/SysInfoDeep.Core` — опрос CPU (CPUID в пользовательском режиме), памяти, GPU (DXGI + D3D11), сборка вердиктов, отчёты.
+- `src/SysInfoDeep.Storage` — паспорт диска (IOCTL, NVMe/ATA Identify, SMART), встроенный FlashTester (извлекается во временную папку), защита системного диска.
+- `src/SysInfoDeep.Cli` — читаемый CLI на русском, батч-режим, портативная сборка.
+- `data/sku/` — офлайн-база моделей CPU/GPU (seed), встроена в exe.
+- `third_party/FlashTester/` — вендоренный `flashtester.exe` v0.4.1 (MIT) + лицензия + SHA-256.
+
+Карта кода: [docs/CODE-MAP.md](docs/CODE-MAP.md). Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Документы
 
 - [docs/PLAN.md](docs/PLAN.md) — **актуализированный план исполнения** (авторитетный).
 - [docs/SPEC.md](docs/SPEC.md) — **требования** (FR/SC/EC, capability map, границы).
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — **описание** (модули, иерархия доверия, интеграции).
-- [docs/ROADMAP.md](docs/ROADMAP.md) — обзор вех (3-дневный MVP + M3/M4).
-- [docs/EXECUTOR-PROMPT.md](docs/EXECUTOR-PROMPT.md) — промпт для ИИ-исполнителя плана.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура и фактические решения M0.
+- [docs/CODE-MAP.md](docs/CODE-MAP.md) — карта кода (модули, контракты, поток данных).
+- [docs/ROADMAP.md](docs/ROADMAP.md) — обзор вех.
 - [docs/RESEARCH.md](docs/RESEARCH.md) — исследование (механизмы обмана, инструменты, источники).
 - [docs/REUSE.md](docs/REUSE.md) — лицензии и переиспользование.
-- [tasks/plan.md](tasks/plan.md), [tasks/todo.md](tasks/todo.md) — технический план и задачи (черновик).
+- [tasks/plan.md](tasks/plan.md), [tasks/todo.md](tasks/todo.md) — технический план и задачи.
 
-## Стек (MVP)
+## Лицензии
 
-C# / .NET 8 · CLI + HTML/JSON-отчёт · LibreHardwareMonitorLib · bundled FlashTester · WPF GUI позже · Rust + Linux в будущем.
-
-## Быстрый старт (план, после M0)
-
-```
-SysInfoDeep.exe --quick --report passport.html
-```
-
-Portable self-contained exe, offline, без установки. Базовая проверка — без админ-прав; тесты диска — с админ и согласия.
+Наш код — MIT (см. [LICENSE](LICENSE)). Встроенный FlashTester — MIT, текст лицензии лежит в `third_party/FlashTester/LICENSE` и доступен из программы (`--licenses`). GPL-3.0 код (f3, CapacityTester) не линкуется. Отчёты с серийными номерами не коммитятся (`reports/` в `.gitignore`).
 
 ---
 
@@ -45,6 +77,6 @@ Portable self-contained exe, offline, без установки. Базовая 
 
 **Honest hardware passport for laptops: claimed vs real.** Detects fake CPU / RAM / SSD / GPU specs in cheap marketplace laptops by querying hardware directly, cross-checking sources, and verifying with behavior tests — producing an evidence report for disputes.
 
-Status: specification / plan (implementation not started). MVP in C#/.NET 8 by 2026-12-06. MIT license.
+Status: M0 done (portable single-file exe, CPU/RAM/disk/GPU identification, verdicts, `.md` + `.txt` reports). Next: M1 fake detection on simulated scenarios, M2 first-batch validation. MVP deadline: 2026-12-06. MIT license.
 
-Closed tools (CPU-Z, GPU-Z, HWiNFO, AIDA64) have no source; we build from open components (LibreHardwareMonitor, FlashTester, CrystalDiskInfo, VMAware) plus our own code. See [docs/REUSE.md](docs/REUSE.md).
+Closed tools (CPU-Z, GPU-Z, HWiNFO, AIDA64) have no source; we build from open components (FlashTester, CrystalDiskInfo, VMAware) plus our own code. See [docs/REUSE.md](docs/REUSE.md).

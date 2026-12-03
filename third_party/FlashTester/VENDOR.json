@@ -1,0 +1,14 @@
+﻿{
+    "package":  "FlashTester",
+    "version":  "v0.4.1",
+    "source":  "https://github.com/Dissimilis/FlashTester",
+    "license":  "MIT",
+    "fetchedAt":  "2026-12-03T09:15:40Z",
+    "files":  [
+                  {
+                      "name":  "flashtester.exe",
+                      "sha256":  "32426283c61ff9dd35dac80f69d8d721957f8b474e11fb43a94ce9b4c6adb835",
+                      "bytes":  10166784
+                  }
+              ]
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SysInfoDeep.Core</RootNamespace>
+    <AssemblyName>SysInfoDeep.Core</AssemblyName>
+    <Description>Identification probes, verdict engine and report writers for SysInfoDeep.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Offline SKU seed database (FR-005, FR-015): embedded so the exe stays a single file. -->
+    <EmbeddedResource Include="..\..\data\sku\sku.json" LogicalName="SysInfoDeep.Core.sku.json" />
+  </ItemGroup>
+
+</Project>

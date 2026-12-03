@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>SysInfoDeep.Tests</RootNamespace>
+    <AssemblyName>SysInfoDeep.Tests</AssemblyName>
+    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SysInfoDeep.Core\SysInfoDeep.Core.csproj" />
+    <ProjectReference Include="..\..\src\SysInfoDeep.Storage\SysInfoDeep.Storage.csproj" />
+    <ProjectReference Include="..\..\src\SysInfoDeep.Cli\SysInfoDeep.Cli.csproj" />
+  </ItemGroup>
+
+</Project>

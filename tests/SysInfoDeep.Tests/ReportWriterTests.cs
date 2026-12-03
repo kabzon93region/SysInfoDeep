@@ -1,0 +1,173 @@
+using System.Security.Cryptography;
+using System.Text;
+using SysInfoDeep.Core.Models;
+using SysInfoDeep.Core.Report;
+using Xunit;
+
+namespace SysInfoDeep.Tests;
+
+/// <summary>Report guarantees: both .md and .txt are written and carry the required facts (FR-017, SC-006).</summary>
+public sealed class ReportWriterTests
+{
+    [Fact]
+    public void WritesBothFilesWithVerdictsAndHash()
+    {
+        var passport = TestData.Passport(
+            TestData.Finding(ComponentId.Cpu, Verdict.Fake),
+            TestData.Finding(ComponentId.Ram, Verdict.Ok),
+            TestData.Finding(ComponentId.Storage, Verdict.Suspicious),
+            TestData.Finding(ComponentId.Gpu, Verdict.Ok));
+
+        string directory = TestPaths.CreateTempDirectory();
+        try
+        {
+            var target = new ReportTarget { Directory = directory, BaseName = "report", AlsoJson = true };
+            var files = ReportWriter.Write(passport, target);
+
+            Assert.True(File.Exists(files.MarkdownPath));
+            Assert.True(File.Exists(files.TextPath));
+            Assert.True(File.Exists(files.JsonPath));
+
+            string markdown = File.ReadAllText(files.MarkdownPath);
+            string text = File.ReadAllText(files.TextPath);
+
+            Assert.Contains("Сводка", markdown);
+            Assert.Contains("ПОДДЕЛКА", markdown);
+            Assert.Contains("Заявлено", markdown);
+            Assert.Contains("SHA-256 данных", markdown);
+            Assert.Contains("TEST-LAPTOP", markdown);
+            Assert.Contains("SysInfoDeep 0.1.0-test", markdown);
+
+            Assert.Contains("СВОДКА", text);
+            Assert.Contains("ПОДДЕЛКА", text);
+            Assert.Contains("SHA-256 данных", text);
+
+            Assert.Equal(64, files.DataHash.Length);
+            Assert.False(string.IsNullOrWhiteSpace(files.MarkdownHash));
+            Assert.NotEqual(files.DataHash, files.MarkdownHash);
+        }
+        finally
+        {
+            TestPaths.Delete(directory);
+        }
+    }
+
+    [Fact]
+    public void DataHashIsStableAndMatchesSnapshotJson()
+    {
+        var passport = TestData.Passport(TestData.Finding(ComponentId.Cpu, Verdict.Ok));
+
+        var snapshot = PassportSnapshot.FromPassport(passport);
+        string json = snapshot.ToJson();
+        string hash = PassportSnapshot.ComputeHash(json);
+        string recomputed = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
+
+        Assert.Equal(hash, recomputed);
+        Assert.Equal(hash, PassportSnapshot.ComputeHash(snapshot.ToJson()));
+        Assert.Contains("\"overallVerdict\": \"OK\"", json);
+    }
+
+    [Fact]
+    public void MarkdownEscapesTablePipes()
+    {
+        var finding = TestData.Finding(ComponentId.Cpu, Verdict.Ok) with { Claimed = "имя|с|чертой" };
+        var passport = TestData.Passport(finding);
+        string directory = TestPaths.CreateTempDirectory();
+        var target = new ReportTarget { Directory = directory, BaseName = "sysinfodeep-escape-test", AlsoJson = false };
+
+        var files = ReportWriter.Write(passport, target);
+        try
+        {
+            string markdown = File.ReadAllText(files.MarkdownPath);
+            Assert.Contains("имя\\|с\\|чертой", markdown);
+        }
+        finally
+        {
+            TestPaths.Delete(directory);
+        }
+    }
+}
+
+public sealed class ReportPathsTests
+{
+    [Fact]
+    public void UnwritableRequestedFolder_FallsBackToTemp()
+    {
+        string requested = Path.Combine(Path.GetTempPath(), "sysinfodeep-readonly-" + Guid.NewGuid().ToString("N"));
+
+        var target = ReportPaths.Resolve(
+            outDirectory: requested,
+            reportFile: null,
+            defaultBaseName: "passport",
+            alsoJson: false,
+            canWrite: dir => dir == Path.Combine(Path.GetTempPath(), ReportPaths.FallbackFolderName));
+
+        Assert.True(target.FallbackUsed);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), ReportPaths.FallbackFolderName), target.Directory);
+        Assert.Contains("временную", target.FallbackReason);
+    }
+
+    [Fact]
+    public void ReportFileSetsBaseNameAndFolder()
+    {
+        string exeDir = Path.GetTempPath();
+        var target = ReportPaths.Resolve(
+            outDirectory: null,
+            reportFile: "passport",
+            defaultBaseName: "ignored",
+            alsoJson: false,
+            executableDirectory: exeDir,
+            canWrite: _ => true);
+
+        Assert.Equal("passport.md", Path.GetFileName(target.MarkdownPath));
+        Assert.Equal("passport.txt", Path.GetFileName(target.TextPath));
+        Assert.False(target.FallbackUsed);
+    }
+
+    [Fact]
+    public void IsWritable_ReturnsTrueForFreshFolder()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        try
+        {
+            Assert.True(ReportPaths.IsWritable(directory));
+        }
+        finally
+        {
+            TestPaths.Delete(directory);
+        }
+    }
+
+    [Fact]
+    public void IsWritable_ReturnsFalseWhenPathIsAFile()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string file = Path.Combine(directory, "not-a-folder");
+        File.WriteAllText(file, "x");
+        try
+        {
+            Assert.False(ReportPaths.IsWritable(file));
+        }
+        finally
+        {
+            TestPaths.Delete(directory);
+        }
+    }
+
+    [Fact]
+    public void DefaultTargetIsNextToTheExe()
+    {
+        string exeDir = TestPaths.CreateTempDirectory();
+        try
+        {
+            var target = ReportPaths.Resolve(null, null, "machine", alsoJson: false, executableDirectory: exeDir, canWrite: _ => true);
+
+            Assert.Equal(exeDir, target.Directory);
+            Assert.Equal("machine.md", Path.GetFileName(target.MarkdownPath));
+        }
+        finally
+        {
+            TestPaths.Delete(exeDir);
+        }
+    }
+}

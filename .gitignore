@@ -1,12 +1,19 @@
 # Build results
 bin/
 obj/
+artifacts/
 .vs/
 *.user
 *.suo
 
 # User reports contain serials / Windows keys — never commit
 reports/
+SysInfoDeep-reports/
+SysInfoDeep-*.md
+SysInfoDeep-*.txt
+SysInfoDeep-*.json
+index.csv
+batch/
 *.html.report
 passport*.html
 passport*.json

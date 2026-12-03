@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>SysInfoDeep.Cli</RootNamespace>
+    <AssemblyName>SysInfoDeep</AssemblyName>
+    <Description>Portable, readable hardware passport for Windows laptops.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version>0.1.0</Version>
+    <FileVersion>0.1.0.0</FileVersion>
+    <InformationalVersion>0.1.0-m0</InformationalVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SysInfoDeep.Core\SysInfoDeep.Core.csproj" />
+    <ProjectReference Include="..\SysInfoDeep.Storage\SysInfoDeep.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SysInfoDeep.Tests" />
+  </ItemGroup>
+
+</Project>
