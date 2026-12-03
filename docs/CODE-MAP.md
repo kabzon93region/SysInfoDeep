@@ -90,7 +90,7 @@ third_party/FlashTester/  flashtester.exe v0.4.1 (MIT) + LICENSE + SHA256SUMS + 
 
 ## Тесты (что покрыто)
 
-`CpuAnalyzerTests` (i9 на Jasper Lake, spoof бренда, гипервизор, неизвестная сигнатура), `RamAnalyzerTests` (48/8, резерв, модули), `DiskAnalyzerTests` + `SystemDiskGuardTests` (2 ТБ → 64 ГБ, системный диск, USB-подмена), `GpuAnalyzerTests` (GT 710 под именем RTX 4090), `NameComparisonTests` (в `GpuAnalyzerTests.cs`), `SkuDatabaseTests`, `FlashTesterJsonTests`, `StorageInventoryMappingTests` (в `FlashTesterJsonTests.cs`), `ReportWriterTests` + `ReportPathsTests` (в `ReportWriterTests.cs`), `CliOptionsTests`.
+`CpuAnalyzerTests` (i9 на Jasper Lake, spoof бренда, гипервизор, неизвестная сигнатура), `RamAnalyzerTests` (48/8, резерв, модули), `DiskAnalyzerTests` + `SystemDiskGuardTests` (2 ТБ → 64 ГБ, системный диск, USB-подмена), `GpuAnalyzerTests` (GT 710 под именем RTX 4090), `NameComparisonTests` (в `GpuAnalyzerTests.cs`), `SkuDatabaseTests`, `FlashTesterJsonTests`, `StorageInventoryMappingTests` (в `FlashTesterJsonTests.cs`), `ReportWriterTests` + `ReportPathsTests` (в `ReportWriterTests.cs`), `MachineInfoTests` (DMI-заглушки серийника), `CliOptionsTests`.
 
 ## Обновление карты
 

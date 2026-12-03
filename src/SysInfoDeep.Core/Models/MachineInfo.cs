@@ -27,7 +27,7 @@ public sealed record MachineInfo
         get
         {
             var serial = (BiosSerial ?? string.Empty).Trim();
-            if (serial.Length == 0 || serial.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase))
+            if (IsPlaceholderSerial(serial))
             {
                 return HostName;
             }
@@ -37,4 +37,32 @@ public sealed record MachineInfo
             return safe.Length == 0 ? HostName : $"{HostName}-{safe}";
         }
     }
+
+    /// <summary>
+    /// Firmware often ships a default DMI serial ("Default string", "To be filled by O.E.M.",
+    /// "string" on Gigabyte boards). Such a value identifies nothing and must not name a report.
+    /// </summary>
+    private static bool IsPlaceholderSerial(string serial)
+    {
+        if (serial.Length == 0)
+        {
+            return true;
+        }
+
+        return PlaceholderSerials.Any(placeholder => serial.Equals(placeholder, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static readonly string[] PlaceholderSerials =
+    {
+        "to be filled by o.e.m.",
+        "default string",
+        "string",
+        "system serial number",
+        "chassis serial number",
+        "none",
+        "n/a",
+        "not applicable",
+        "0",
+        "0123456789",
+    };
 }
