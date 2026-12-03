@@ -137,8 +137,16 @@ public static class RamProbe
         int speed = structure.GetWord(0x15 - 4);
         byte type = structure.GetByte(0x12 - 4);
 
+        // Firmware names slots "DIMM 1" inside every channel, so the channel (Bank Locator)
+        // is what tells two installed modules apart.
+        string device = structure.GetString(0x10 - 4);
+        string bank = structure.GetString(0x11 - 4);
+        string locator = bank.Length > 0 && device.Length > 0
+            ? $"{bank} / {device}"
+            : device.Length > 0 ? device : bank;
+
         return new RamModule(
-            structure.GetString(0x10 - 4),
+            locator,
             bytes,
             structure.GetString(0x17 - 4),
             structure.GetString(0x1A - 4),

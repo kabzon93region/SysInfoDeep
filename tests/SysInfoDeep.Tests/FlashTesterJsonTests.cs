@@ -168,4 +168,36 @@ public sealed class StorageInventoryMappingTests
         Assert.Equal("Netac OnlyDisk", disks[0].Model);
         Assert.Equal(new[] { "C:\\" }, disks[0].Volumes);
     }
+
+    [Fact]
+    public void SharedVolumeOnTwoDisks_AddsLimitation()
+    {
+        // A Storage Space / dynamic disk shows one volume on several physical disks.
+        var entries = new[]
+        {
+            new FlashTesterDisk
+            {
+                Id = "1",
+                Vendor = "WDC",
+                Product = "WD5000LPLX",
+                Bus = "SATA",
+                Size = 500_107_862_016,
+                Volumes = new List<FlashTesterVolume> { new() { MountPoints = new List<string> { "R:\\" } } },
+            },
+            new FlashTesterDisk
+            {
+                Id = "2",
+                Vendor = "WDC",
+                Product = "WD5000LPLX",
+                Bus = "SATA",
+                Size = 500_107_862_016,
+                Volumes = new List<FlashTesterVolume> { new() { MountPoints = new List<string> { "R:\\" } } },
+            },
+        };
+
+        var disks = StorageInventory.MapDisks(entries, "C:");
+
+        Assert.All(disks, disk => Assert.True(disk.Limited));
+        Assert.All(disks, disk => Assert.Contains(disk.Limitations, item => item.Contains("нескольких дисках", StringComparison.Ordinal)));
+    }
 }

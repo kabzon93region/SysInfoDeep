@@ -167,6 +167,9 @@ public sealed class WindowsDiskInspector
                 {
                     limitations.Add("NVMe Identify не прочитан: драйвер не отдал данные.");
                 }
+
+                // The NVMe SMART log (02h) is not implemented yet: say so instead of staying silent.
+                limitations.Add("SMART NVMe не читается: журнал SMART NVMe в этой версии не реализован (FR-010).");
             }
             else
             {

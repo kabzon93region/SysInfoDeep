@@ -15,6 +15,9 @@ public sealed record GpuAdapterInfo
     public required long SharedSystemMemory { get; init; }
     public required string FeatureLevel { get; init; }
 
+    /// <summary>Adapter LUID; DXGI can enumerate the same physical GPU more than once.</summary>
+    public long AdapterLuid { get; init; }
+
     /// <summary>Raw D3D_FEATURE_LEVEL value, 0 when it could not be queried.</summary>
     public uint FeatureLevelRaw { get; init; }
 
@@ -187,6 +190,7 @@ public static partial class GpuProbe
                         SharedSystemMemory = (long)desc.SharedSystemMemory,
                         FeatureLevel = featureLevel,
                         FeatureLevelRaw = featureLevelRaw,
+                        AdapterLuid = desc.AdapterLuid,
                         IsSoftware = software,
                         PnpDeviceId = claimed?.GetValueOrDefault("PNPDeviceID") ?? string.Empty,
                         ClaimedName = claimed?.GetValueOrDefault("Name") ?? string.Empty,
@@ -273,19 +277,19 @@ public static partial class GpuProbe
 
             return featureLevel switch
             {
-                0xB100 => "DirectX 11.1",
-                0xB000 => "DirectX 11.0",
-                0xA100 => "DirectX 10.1",
-                0xA000 => "DirectX 10.0",
-                0x9300 => "DirectX 9.3",
-                0x9200 => "DirectX 9.2",
-                0x9100 => "DirectX 9.1",
-                _ => $"DirectX 0x{featureLevel:X4}",
+                0xB100 => "D3D11 11.1",
+                0xB000 => "D3D11 11.0",
+                0xA100 => "D3D11 10.1",
+                0xA000 => "D3D11 10.0",
+                0x9300 => "D3D11 9.3",
+                0x9200 => "D3D11 9.2",
+                0x9100 => "D3D11 9.1",
+                _ => $"D3D11 0x{featureLevel:X4}",
             };
         }
         catch (Exception ex)
         {
-            limitations.Add("Проверка уровня DirectX не удалась: " + ex.Message);
+            limitations.Add("Проверка уровня D3D11 не удалась: " + ex.Message);
             return "неизвестно";
         }
     }

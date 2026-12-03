@@ -9,7 +9,7 @@ namespace SysInfoDeep.Tests;
 /// <summary>GPU scenarios (FR-015): a PCI id that belongs to a weak card with a strong name is a fake.</summary>
 public sealed class GpuAnalyzerTests
 {
-    private static GpuAdapterInfo Adapter(string dxgi, uint vendor, uint device, long vram, string claimed = "", string feature = "DirectX 11.0", uint featureRaw = 0xB000) => new()
+    private static GpuAdapterInfo Adapter(string dxgi, uint vendor, uint device, long vram, string claimed = "", string feature = "D3D11 11.0", uint featureRaw = 0xB000, long luid = 0) => new()
     {
         DxgiName = dxgi,
         VendorId = vendor,
@@ -20,9 +20,29 @@ public sealed class GpuAnalyzerTests
         SharedSystemMemory = 8_000_000_000,
         FeatureLevel = feature,
         FeatureLevelRaw = featureRaw,
+        AdapterLuid = luid,
         IsSoftware = false,
         ClaimedName = claimed,
     };
+
+    [Fact]
+    public void DuplicateAdapterEnumeration_IsReportedOnce()
+    {
+        // DXGI can return the same physical GPU twice, each entry with its own LUID; the report
+        // must not duplicate its evidence.
+        var first = Adapter("NVIDIA GeForce RTX 3060", 0x10DE, 0x2504, 12_000_000_000, "NVIDIA GeForce RTX 3060", luid: 0x1111);
+        var second = Adapter("NVIDIA GeForce RTX 3060", 0x10DE, 0x2504, 12_000_000_000, "NVIDIA GeForce RTX 3060", luid: 0x2222);
+        var report = new GpuReport
+        {
+            Adapters = new[] { first, second },
+            Limitations = Array.Empty<string>(),
+            Raw = new Dictionary<string, string>(),
+        };
+
+        var finding = GpuAnalyzer.Analyze(report, SkuDatabase.Default);
+
+        Assert.Equal(1, finding.Evidence.Count(e => e.Source == "DXGI"));
+    }
 
     [Fact]
     public void WeakCardWithRtx4090Name_IsFake()
@@ -61,7 +81,7 @@ public sealed class GpuAnalyzerTests
     {
         var report = new GpuReport
         {
-            Adapters = new[] { Adapter("Unknown video adapter", 0x1234, 0x5678, 8_000_000_000, "NVIDIA GeForce RTX 4070", "DirectX 9.1", 0x9100) },
+            Adapters = new[] { Adapter("Unknown video adapter", 0x1234, 0x5678, 8_000_000_000, "NVIDIA GeForce RTX 4070", "D3D11 9.1", 0x9100) },
             Limitations = Array.Empty<string>(),
             Raw = new Dictionary<string, string>(),
         };

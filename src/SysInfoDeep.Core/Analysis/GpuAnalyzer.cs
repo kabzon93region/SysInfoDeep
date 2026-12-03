@@ -15,12 +15,19 @@ public static class GpuAnalyzer
         var evidence = new List<Evidence>();
         var raw = new Dictionary<string, string>(StringComparer.Ordinal);
         var limitations = new List<string>(report.Limitations);
-        var adapters = report.Adapters.Where(a => !a.IsSoftware).ToList();
+        // DXGI can enumerate the same physical GPU more than once (one entry per display output,
+        // each with its own LUID), so physical identity is vendor/device/VRAM/name.
+        var adapters = report.Adapters
+            .Where(a => !a.IsSoftware)
+            .GroupBy(a => $"{a.VendorId:X4}:{a.DeviceId:X4}:{a.DedicatedVideoMemory}:{a.DxgiName}", StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToList();
 
         foreach (var adapter in report.Adapters)
         {
             string key = $"dxgi.{adapter.BusName}";
             raw[key + ".name"] = adapter.DxgiName;
+            raw[key + ".luid"] = adapter.AdapterLuid.ToString();
             raw[key + ".subsystem"] = adapter.SubSystemId.ToString("X8");
             raw[key + ".revision"] = adapter.Revision.ToString("X2");
             raw[key + ".dedicatedVideoMemoryBytes"] = adapter.DedicatedVideoMemory.ToString();
@@ -61,7 +68,8 @@ public static class GpuAnalyzer
             long vram = adapter.DedicatedVideoMemory;
 
             evidence.Add(new Evidence("DXGI",
-                $"{adapter.DxgiName}: PCI {adapter.BusName}, видеопамять {Format.BytesBinary(vram)}, {adapter.FeatureLevel}."));
+                $"{adapter.DxgiName}: PCI {adapter.BusName}, видеопамять {Format.BytesBinary(vram)}, {adapter.FeatureLevel} " +
+                "(уровень Direct3D 11; полная поддержка DirectX 12 отдельно не проверяется)."));
             if (!string.IsNullOrWhiteSpace(adapter.ClaimedName) && adapter.ClaimedName != adapter.DxgiName)
             {
                 evidence.Add(new Evidence("Имя в Windows", adapter.ClaimedName));
@@ -101,7 +109,7 @@ public static class GpuAnalyzer
             else
             {
                 evidence.Add(new Evidence("Офлайн-база", $"PCI {adapter.BusName} в seed-базе отсутствует."));
-                limitations.Add($"Видеокарта {adapter.BusName} отсутствует в базе: проверены только уровень DirectX и объём видеопамяти.");
+                limitations.Add($"Видеокарта {adapter.BusName} отсутствует в базе: проверены только уровень D3D11 и объём видеопамяти.");
 
                 if (highEndClaim && vram > 0 && vram < 4_000_000_000L)
                 {

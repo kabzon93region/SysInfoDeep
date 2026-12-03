@@ -108,6 +108,36 @@ public static class StorageInventory
             });
         }
 
+        // A volume visible on two physical disks is a Storage Space, a dynamic disk or a
+        // RAID member; the per-disk volume list is only approximate then.
+        var sharedVolumes = disks
+            .SelectMany(disk => disk.Volumes.Select(volume => (disk.Number, Volume: volume)))
+            .GroupBy(item => item.Volume, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Select(item => item.Number).Distinct().Count() > 1)
+            .Select(group => group.Key)
+            .ToList();
+
+        if (sharedVolumes.Count > 0)
+        {
+            for (int i = 0; i < disks.Count; i++)
+            {
+                var shared = disks[i].Volumes
+                    .Where(volume => sharedVolumes.Contains(volume, StringComparer.OrdinalIgnoreCase))
+                    .ToList();
+                if (shared.Count == 0)
+                {
+                    continue;
+                }
+
+                string note = $"Том {string.Join(", ", shared)} виден на нескольких дисках (Storage Space или RAID): принадлежность томов приблизительна.";
+                disks[i] = disks[i] with
+                {
+                    Limited = true,
+                    Limitations = disks[i].Limitations.Append(note).ToArray(),
+                };
+            }
+        }
+
         return disks;
     }
 
