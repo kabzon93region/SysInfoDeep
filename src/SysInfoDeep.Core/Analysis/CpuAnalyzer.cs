@@ -21,20 +21,32 @@ public static class CpuAnalyzer
         int threads = identity.LogicalProcessors;
         long l3 = identity.LastLevelCacheBytes;
         string coresSource = "CPUID";
+        string threadsSource = "CPUID";
 
         // A hypervisor rewrites CPUID topology: on this machine (Hyper-V/VBS) the AMD leaves
-        // reported 16 cores for an 8-core chip. Under a hypervisor the OS core count is the more
-        // honest source, and the core-count verdict check is skipped in favour of cache evidence.
+        // reported 16 cores for an 8-core chip, and an Intel Xeon reported 32 threads for a
+        // 24-thread part. Under a hypervisor the OS counters are the more honest source, and the
+        // core-count verdict check is skipped in favour of cache evidence.
         if (identity.HypervisorPresent && names.OsCores is > 0 && names.OsCores.Value != cores)
         {
             cores = names.OsCores.Value;
             coresSource = "Windows (под гипервизором)";
         }
 
+        if (identity.HypervisorPresent && names.OsThreads is > 0 && names.OsThreads.Value != threads)
+        {
+            threads = names.OsThreads.Value;
+            threadsSource = "Windows (под гипервизором)";
+        }
+
         var signature = database.FindSignature(identity.Vendor, identity.Family, identity.Model);
         var claim = database.FindClaim(claimed)
                     ?? database.FindClaim(identity.BrandString)
                     ?? database.FindClaim(string.Join(" ", names.Levels.Select(l => l.Name)));
+
+        // Class the NAME advertises, even when the exact SKU is not in the claims table:
+        // "i7" or "Ryzen 7" in the string is already a promise the silicon has to keep.
+        SkuClass claimedClass = claim?.Class ?? InferClaimedClass(claimed);
 
         // EC-001: Hyper-V/VBS is the normal Windows setup (the verdict keeps its weight), while
         // any other hypervisor is a virtual machine where the verdict can never reach FAKE.
@@ -73,9 +85,12 @@ public static class CpuAnalyzer
 
         evidence.Add(new Evidence("CPUID", $"Производитель: {identity.VendorName}; подпись: {identity.Signature} (family {identity.Family}, model {identity.Model}, stepping {identity.Stepping})."));
         evidence.Add(new Evidence("CPUID", $"{cores} {Plural(cores, "ядро", "ядра", "ядер")} и {threads} {Plural(threads, "поток", "потока", "потоков")}; кэш: {identity.CacheSummary}."));
-        if (!string.Equals(coresSource, "CPUID", StringComparison.Ordinal))
+        if (!string.Equals(coresSource, "CPUID", StringComparison.Ordinal) || !string.Equals(threadsSource, "CPUID", StringComparison.Ordinal))
         {
-            evidence.Add(new Evidence("Уточнение", $"Ядер по CPUID: {identity.PhysicalCores}; под гипервизором считаем по Windows: {cores}."));
+            evidence.Add(new Evidence("Уточнение",
+                $"CPUID отдаёт {identity.PhysicalCores} {Plural(identity.PhysicalCores, "ядро", "ядра", "ядер")} и " +
+                $"{identity.LogicalProcessors} {Plural(identity.LogicalProcessors, "поток", "потока", "потоков")}; " +
+                $"под гипервизором считаем по Windows: {cores} и {threads}."));
         }
         evidence.Add(new Evidence("Имя CPUID", string.IsNullOrWhiteSpace(identity.BrandString) ? "строка имени пустая" : identity.BrandString));
 
@@ -115,10 +130,12 @@ public static class CpuAnalyzer
                 $"Заявлено «{claim!.Name}» (не меньше {claim.MinCores} ядер и {Format.BytesBinary(claim.MinL3Bytes)} кэша), " +
                 $"а процессор отдаёт {cores} {Plural(cores, "ядро", "ядра", "ядер")}, {threads} {Plural(threads, "поток", "потока", "потоков")} и {Format.BytesBinary(l3)} кэша.";
         }
-        else if (signature is not null && claim is not null && !signature.MentionsName(claim.Name) && claim.Class > signature.Class)
+        else if (signature is not null && !signature.MentionsName(claimed) && claimedClass > signature.Class)
         {
             verdict = Verdict.Fake;
-            summary = $"Имя «{claim.Name}» не сходится с CPUID: по подписи и кэшу это {signature.Name}.";
+            summary = claim is not null
+                ? $"Имя «{claim.Name}» не сходится с CPUID: по подписи и кэшу это {signature.Name}."
+                : $"Имя «{claimed}» не сходится с CPUID: по подписи и кэшу это {signature.Name}.";
         }
         else if (signature is not null && claim is not null && !signature.MentionsName(claim.Name))
         {
@@ -207,6 +224,53 @@ public static class CpuAnalyzer
         brand.Contains("RYZEN", StringComparison.OrdinalIgnoreCase) ||
         brand.Contains("ATHLON", StringComparison.OrdinalIgnoreCase) ||
         brand.Contains("EPYC", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads the market class implied by the NAME (i9/i7/Ryzen 7 ...), so a cheap silicon family
+    /// sold under a premium name is caught even when that exact SKU is missing from the claims table.
+    /// Returns Unknown when the name promises nothing, so no rule fires on a guess.
+    /// </summary>
+    private static SkuClass InferClaimedClass(string name)
+    {
+        string upper = NameComparison.Normalize(name);
+        if (upper.Length == 0)
+        {
+            return SkuClass.Unknown;
+        }
+
+        if (upper.Contains("I9", StringComparison.Ordinal) || upper.Contains("RYZEN 9", StringComparison.Ordinal))
+        {
+            return SkuClass.High;
+        }
+
+        if (upper.Contains("I7", StringComparison.Ordinal) || upper.Contains("RYZEN 7", StringComparison.Ordinal))
+        {
+            return SkuClass.High;
+        }
+
+        if (upper.Contains("I5", StringComparison.Ordinal)
+            || upper.Contains("RYZEN 5", StringComparison.Ordinal)
+            || upper.Contains("I3", StringComparison.Ordinal)
+            || upper.Contains("RYZEN 3", StringComparison.Ordinal))
+        {
+            return SkuClass.Mid;
+        }
+
+        if (upper.Contains("XEON", StringComparison.Ordinal))
+        {
+            return SkuClass.Mid;
+        }
+
+        if (upper.Contains("CELERON", StringComparison.Ordinal)
+            || upper.Contains("PENTIUM", StringComparison.Ordinal)
+            || upper.Contains("ATOM", StringComparison.Ordinal)
+            || upper.Contains("ATHLON", StringComparison.Ordinal))
+        {
+            return SkuClass.Low;
+        }
+
+        return SkuClass.Unknown;
+    }
 
     private static bool MentionsIntel(string brand) =>
         brand.Contains("INTEL", StringComparison.OrdinalIgnoreCase) ||

@@ -221,6 +221,10 @@ public static class CpuidReader
     {
         if (vendor == "GenuineIntel" && maxBasicLeaf >= 0xB)
         {
+            // Intel SDM, CPUID leaf 0Bh: the SMT level reports threads per core and the core level
+            // reports LOGICAL processors per package, not cores. Cores = package threads / SMT threads.
+            int smtThreads = 0;
+            int packageThreads = 0;
             for (uint subLeaf = 0; subLeaf < 8; subLeaf++)
             {
                 var leaf = Cpuid.Leaf(0xB, subLeaf);
@@ -231,9 +235,22 @@ public static class CpuidReader
                     break;
                 }
 
-                if (levelType == 2)
+                if (levelType == 1 && smtThreads == 0)
                 {
-                    return count;
+                    smtThreads = count;
+                }
+                else if (levelType == 2 && packageThreads == 0)
+                {
+                    packageThreads = count;
+                }
+            }
+
+            if (packageThreads > 0)
+            {
+                int cores = smtThreads > 0 ? packageThreads / smtThreads : packageThreads;
+                if (cores > 0)
+                {
+                    return cores;
                 }
             }
         }

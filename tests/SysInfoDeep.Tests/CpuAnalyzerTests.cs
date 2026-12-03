@@ -165,4 +165,112 @@ public sealed class CpuAnalyzerTests
         Assert.Equal(Verdict.Ok, finding.Verdict);
         Assert.True(finding.Limited);
     }
+
+    [Fact]
+    public void GenuineXeonE52673v3_IsOkAndKnownToTheBase()
+    {
+        // SERVANT report (2026-12-03): 12 cores, 24 threads, 30 MB L3, Haswell-EP.
+        var identity = TestData.Cpu(
+            vendor: "GenuineIntel",
+            family: 6,
+            model: 63,
+            brand: "Intel(R) Xeon(R) CPU E5-2673 v3 @ 2.40GHz",
+            cores: 12,
+            threads: 24,
+            l3: 31_457_280);
+        var names = TestData.Names("Intel(R) Xeon(R) CPU E5-2673 v3 @ 2.40GHz");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Equal(Verdict.Ok, finding.Verdict);
+        Assert.Contains("Haswell-EP", finding.Actual);
+        Assert.DoesNotContain(finding.Limitations, item => item.Contains("нет в офлайн-базе", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ChuwiFake_LucienneSiliconClaiming7430U_IsFake()
+    {
+        // Chuwi/Ninkear case: BIOS rewrites the brand string to Ryzen 7 7430U, the silicon is
+        // Lucienne (family 23h model 68h) with 8 MB L3 instead of 16 MB.
+        var identity = TestData.Cpu(
+            vendor: "AuthenticAMD",
+            family: 23,
+            model: 104,
+            brand: "AMD Ryzen 7 7430U with Radeon Graphics",
+            cores: 6,
+            threads: 12,
+            l3: 8_388_608);
+        var names = TestData.Names("AMD Ryzen 7 7430U with Radeon Graphics");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Equal(Verdict.Fake, finding.Verdict);
+        Assert.Contains("7430U", finding.Claimed);
+    }
+
+    [Fact]
+    public void GenuineLucienne5500U_IsOk()
+    {
+        var identity = TestData.Cpu(
+            vendor: "AuthenticAMD",
+            family: 23,
+            model: 104,
+            brand: "AMD Ryzen 5 5500U with Radeon Graphics",
+            cores: 6,
+            threads: 12,
+            l3: 8_388_608);
+        var names = TestData.Names("AMD Ryzen 5 5500U with Radeon Graphics");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Equal(Verdict.Ok, finding.Verdict);
+        Assert.Contains("Lucienne", finding.Actual);
+    }
+
+    [Fact]
+    public void PremiumNameOnAtomSilicon_EvenWhenSkuIsNotInClaims_IsFake()
+    {
+        // i7-1160G7 is not listed in the claims table, but "i7" alone is a promise the Atom-class
+        // silicon cannot keep: the class is inferred from the name.
+        var identity = TestData.Cpu(
+            vendor: "GenuineIntel",
+            family: 6,
+            model: 156,
+            brand: "Intel(R) Core(TM) i7-1160G7 CPU @ 2.10GHz",
+            cores: 4,
+            threads: 8,
+            l3: 4_194_304);
+        var names = TestData.Names("Intel(R) Core(TM) i7-1160G7 CPU @ 2.10GHz");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Equal(Verdict.Fake, finding.Verdict);
+        Assert.Contains("Jasper Lake", finding.Summary);
+    }
+
+    [Fact]
+    public void UnderHypervisor_ThreadCountComesFromWindows()
+    {
+        // SERVANT report: CPUID claimed 32 threads for a 24-thread Xeon because of the hypervisor.
+        var identity = TestData.Cpu(
+            vendor: "GenuineIntel",
+            family: 6,
+            model: 63,
+            brand: "Intel(R) Xeon(R) CPU E5-2673 v3 @ 2.40GHz",
+            cores: 12,
+            threads: 32,
+            l3: 31_457_280,
+            hypervisor: true,
+            hypervisorVendor: "Microsoft Hv");
+        var names = TestData.Names("Intel(R) Xeon(R) CPU E5-2673 v3 @ 2.40GHz") with
+        {
+            OsCores = 12,
+            OsThreads = 24,
+        };
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Contains("24 поток", finding.Actual);
+        Assert.DoesNotContain("32 поток", finding.Actual);
+    }
 }

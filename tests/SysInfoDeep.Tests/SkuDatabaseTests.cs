@@ -69,4 +69,73 @@ public sealed class SkuDatabaseTests
         Assert.Null(database.FindGpu(0xFFFF, 0xFFFF));
         Assert.Null(database.FindClaim("Totally Unknown CPU 9999X"));
     }
+
+    [Fact]
+    public void FindsHaswellEpXeonBySignatureAndPrefix()
+    {
+        var signature = SkuDatabase.Default.FindSignature("GenuineIntel", 6, 63);
+
+        Assert.NotNull(signature);
+        Assert.Contains("Haswell-EP", signature!.Name);
+        Assert.True(signature.MentionsName("Intel(R) Xeon(R) CPU E5-2673 v3 @ 2.40GHz"));
+        Assert.True(signature.MentionsName("Intel(R) Xeon(R) CPU E5-2680 v3 @ 2.50GHz"));
+    }
+
+    [Fact]
+    public void RenoirIsFamily23NotFamily25()
+    {
+        var database = SkuDatabase.Default;
+
+        var renoir = database.FindSignature("AuthenticAMD", 23, 96);
+
+        Assert.NotNull(renoir);
+        Assert.Contains("Renoir", renoir!.Name);
+        Assert.Null(database.FindSignature("AuthenticAMD", 25, 96));
+    }
+
+    [Fact]
+    public void LucienneAndCezanneAreSeparateFamilies()
+    {
+        var database = SkuDatabase.Default;
+
+        var lucienne = database.FindSignature("AuthenticAMD", 23, 104);
+        var cezanne = database.FindSignature("AuthenticAMD", 25, 80);
+
+        Assert.NotNull(lucienne);
+        Assert.NotNull(cezanne);
+        Assert.True(lucienne!.MentionsName("AMD Ryzen 5 5500U with Radeon Graphics"));
+        Assert.False(cezanne!.MentionsName("AMD Ryzen 5 5500U with Radeon Graphics"));
+        Assert.True(cezanne.MentionsName("AMD Ryzen 7 5800U with Radeon Graphics"));
+    }
+
+    [Fact]
+    public void PrefixAcceptsUnlistedSkuOfKnownFamily()
+    {
+        var kabyLake = SkuDatabase.Default.FindSignature("GenuineIntel", 6, 142);
+
+        Assert.NotNull(kabyLake);
+        // i5-7300U is not listed one by one, but it belongs to the same silicon family.
+        Assert.True(kabyLake!.MentionsName("Intel(R) Core(TM) i5-7300U CPU @ 2.60GHz"));
+        Assert.False(kabyLake.MentionsName("Intel(R) Core(TM) i7-1355U"));
+    }
+
+    [Fact]
+    public void FindsRtx2060ByPciId()
+    {
+        var gpu = SkuDatabase.Default.FindGpu(0x10DE, 0x1F08);
+
+        Assert.NotNull(gpu);
+        Assert.Contains("RTX 2060", gpu!.Name);
+    }
+
+    [Fact]
+    public void GpuIdsMatchTheirNames()
+    {
+        var database = SkuDatabase.Default;
+
+        Assert.Contains("RTX 3060", database.FindGpu(0x10DE, 0x2504)!.Name);
+        Assert.Contains("GTX 1650", database.FindGpu(0x10DE, 0x1F91)!.Name);
+        Assert.Contains("UHD Graphics 620", database.FindGpu(0x8086, 0x5917)!.Name);
+        Assert.Contains("Vega", database.FindGpu(0x1002, 0x15D8)!.Name);
+    }
 }

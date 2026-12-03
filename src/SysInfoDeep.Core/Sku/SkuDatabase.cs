@@ -21,6 +21,13 @@ public sealed record CpuSignature
     public required int Model { get; init; }
     public required string Name { get; init; }
     public IReadOnlyList<string> MarketingNames { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Model prefixes accepted for this silicon family (for example "I5-6" for Skylake-U).
+    /// Needed because one signature covers dozens of SKUs; a prefix keeps unlisted models of the
+    /// same family from being reported as a contradiction.
+    /// </summary>
+    public IReadOnlyList<string> NamePrefixes { get; init; } = Array.Empty<string>();
     public int CoresMin { get; init; }
     public int CoresMax { get; init; }
     public int ThreadsMin { get; init; }
@@ -42,7 +49,9 @@ public sealed record CpuSignature
     {
         var tokens = NameComparison.ModelTokens(name);
         return MarketingNames.Any(marketing =>
-            tokens.Any(token => string.Equals(token, marketing, StringComparison.OrdinalIgnoreCase)));
+                   tokens.Any(token => string.Equals(token, marketing, StringComparison.OrdinalIgnoreCase)))
+               || NamePrefixes.Any(prefix =>
+                   tokens.Any(token => token.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
     }
 }
 
