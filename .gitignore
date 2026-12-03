@@ -1,0 +1,27 @@
+# Build results
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# User reports contain serials / Windows keys — never commit
+reports/
+*.html.report
+passport*.html
+passport*.json
+
+# Logs
+logs/
+*.log
+
+# DSH harness metadata — not project source
+.dsh/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+
+# Keep third_party/ (bundled FlashTester exe + license) — do NOT ignore
