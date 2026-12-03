@@ -36,6 +36,12 @@ public static class CpuAnalyzer
                     ?? database.FindClaim(identity.BrandString)
                     ?? database.FindClaim(string.Join(" ", names.Levels.Select(l => l.Name)));
 
+        // EC-001: Hyper-V/VBS is the normal Windows setup (the verdict keeps its weight), while
+        // any other hypervisor is a virtual machine where the verdict can never reach FAKE.
+        bool microsoftHypervisor = identity.HypervisorPresent
+            && identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+        bool foreignHypervisor = identity.HypervisorPresent && !microsoftHypervisor;
+
         string actual = DescribeActual(identity, signature, cores, threads);
 
         // Raw values: report files only, never the console (FR-023).
@@ -80,10 +86,9 @@ public static class CpuAnalyzer
 
         if (identity.HypervisorPresent)
         {
-            bool microsoftHypervisor = identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
             evidence.Add(new Evidence("Гипервизор", microsoftHypervisor
-                ? "Windows работает с включённой виртуализацией (Hyper-V/VBS): часть данных приходит от гипервизора, программные проверки ненадёжны (EC-001)."
-                : $"CPUID сообщает о гипервизоре{(identity.HypervisorVendor.Length > 0 ? " " + identity.HypervisorVendor : string.Empty)}; данные о железе внутри виртуальной машины ненадёжны (EC-001)."));
+                ? "Штатная виртуализация Windows (Hyper-V/VBS): вердикт не понижается, но часть данных приходит от гипервизора (EC-001 от 2026-12-03)."
+                : $"CPUID сообщает о гипервизоре{(identity.HypervisorVendor.Length > 0 ? " " + identity.HypervisorVendor : string.Empty)}; это виртуальная машина, данные о железе ненадёжны (EC-001)."));
         }
 
         Verdict verdict = Verdict.Ok;
@@ -148,14 +153,26 @@ public static class CpuAnalyzer
                 : "Заявленное имя совпадает с тем, что сообщает процессор, параметры в обычных пределах.";
         }
 
-        if (identity.HypervisorPresent && verdict == Verdict.Ok)
+        if (microsoftHypervisor)
         {
-            // EC-001: inside a hypervisor software checks are unreliable, so the verdict is
-            // SUSPICIOUS (never FAKE). This includes Windows' own Hyper-V/VBS.
-            verdict = Verdict.Suspicious;
-            summary = identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)
-                ? "Windows работает с включённой виртуализацией (Hyper-V/VBS): программные проверки внутри гипервизора ненадёжны, для решающей проверки нужна загрузка без виртуализации (EC-001)."
-                : "Система работает под гипервизором (виртуальная машина): данные о железе могут быть подменены, для решающей проверки нужна обычная загрузка Windows (EC-001).";
+            // EC-001 (owner amendment, 2026-12-03): Hyper-V/VBS is the normal Windows
+            // configuration, so the verdict keeps its weight, but the reader must know that the
+            // data came through a hypervisor. The note is added whatever the verdict is.
+            limitations.Add("В Windows включена виртуализация (Hyper-V/VBS): часть данных приходит от гипервизора, для решающей проверки загрузитесь без неё.");
+        }
+        else if (foreignHypervisor)
+        {
+            // EC-001: a virtual machine can rewrite hardware data, so the verdict never reaches FAKE.
+            if (verdict == Verdict.Fake)
+            {
+                verdict = Verdict.Suspicious;
+                summary = "Вердикт понижен до «ПОДОЗРИТЕЛЬНО»: под гипервизором данные о железе могут быть подменены, для решающей проверки загрузитесь без виртуализации. " + summary;
+            }
+            else if (verdict == Verdict.Ok)
+            {
+                verdict = Verdict.Suspicious;
+                summary = "Система работает под гипервизором (виртуальная машина): данные о железе могут быть подменены, для решающей проверки нужна обычная загрузка Windows (EC-001).";
+            }
         }
 
         if (!identity.HypervisorPresent && verdict == Verdict.Ok && names.Mismatches.Count == 0 && signature is null)

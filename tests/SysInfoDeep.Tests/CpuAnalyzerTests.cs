@@ -113,17 +113,45 @@ public sealed class CpuAnalyzerTests
     }
 
     [Fact]
-    public void MicrosoftHypervisorIsSuspiciousToo()
+    public void MicrosoftHypervisorIsNormalButAddsLimitation()
     {
-        // EC-001 has no exemption for Windows' own Hyper-V/VBS: inside a hypervisor the
-        // software checks are unreliable, so the verdict must not be OK.
+        // EC-001 (owner amendment, 2026-12-03): VBS/Hyper-V is a normal Windows configuration,
+        // so the verdict stays OK and the report carries the "checked under virtualization" note.
         var identity = TestData.Cpu(hypervisor: true, hypervisorVendor: "Microsoft Hv");
         var names = TestData.Names("AMD Ryzen 7 5700X 8-Core Processor");
 
         var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
 
+        Assert.Equal(Verdict.Ok, finding.Verdict);
+        Assert.Contains(finding.Limitations, item => item.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void ForeignHypervisorNeverGivesFake()
+    {
+        // EC-001: inside a VM the data can be rewritten, so a cache contradiction is reported as
+        // SUSPICIOUS, never FAKE.
+        var identity = TestData.Cpu(hypervisor: true, hypervisorVendor: "KVMKVMKVM", l3: 4_194_304);
+        var names = TestData.Names("AMD Ryzen 7 5700X 8-Core Processor");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
         Assert.Equal(Verdict.Suspicious, finding.Verdict);
-        Assert.Contains("Hyper-V", finding.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("понижен", finding.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("без виртуализации", finding.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void MicrosoftHypervisorKeepsFakeVerdict()
+    {
+        // EC-001 amendment: VBS is the normal Windows setup, so real contradictions still matter.
+        var identity = TestData.Cpu(hypervisor: true, hypervisorVendor: "Microsoft Hv", l3: 4_194_304);
+        var names = TestData.Names("AMD Ryzen 7 5700X 8-Core Processor");
+
+        var finding = CpuAnalyzer.Analyze(identity, names, SkuDatabase.Default);
+
+        Assert.Equal(Verdict.Fake, finding.Verdict);
+        Assert.Contains(finding.Limitations, item => item.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
