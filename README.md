@@ -1,5 +1,7 @@
 # SysInfoDeep
 
+<img src="assets/app-icon.png" width="96" align="right" alt="SysInfoDeep icon">
+
 **Честный паспорт железа ноутбука: что заявлено в Windows против того, что реально.**
 Выявление подделок CPU / RAM / SSD / GPU в дешёвых ноутбуках с маркетплейсов.
 

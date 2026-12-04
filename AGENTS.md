@@ -19,6 +19,7 @@
 | Сборка напрямую | `dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` |
 | Запуск | `SysInfoDeep.exe` (быстрая проверка, отчёты `.md`/`.txt` рядом с exe) |
 | Тесты | `dotnet test SysInfoDeep.sln` |
+| Иконка | `python tools\make-icon.py` (рисует `assets/app.ico` + PNG; руками не редактировать) |
 | Линт / формат | отдельного линтера нет; анализаторы .NET включены в `dotnet build` (предупреждения) |
 
 PowerShell-скрипты запускать через `powershell.exe -ExecutionPolicy Bypass -File ...` (политика выполнения на машине блокирует прямой запуск). Скрипты в `tools/` — только ASCII и с логированием в `%TEMP%`.
@@ -31,6 +32,7 @@ src/SysInfoDeep.Cli/       MVP entry (читаемый CLI)
 src/SysInfoDeep.Storage/   интеграция FlashTester
 src/SysInfoDeep.Gui/       WPF (M3)
 data/sku/                  офлайн база моделей CPU/GPU
+assets/                    иконка (app.ico, app-icon.png, app-preview.png) — только из скрипта
 third_party/FlashTester/   bundled exe + LICENSE + SHA256SUMS
 tests/                     xUnit
 docs/                      research, spec, plan, architecture, roadmap, reuse, executor-prompt
