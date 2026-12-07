@@ -46,7 +46,8 @@ third_party/FlashTester/  flashtester.exe v0.4.1 (MIT) + LICENSE + SHA256SUMS + 
 | `ComponentFinding` | `Models/ComponentFinding.cs` | заявлено/реально/вердикт/улики/сырьё/ограничения |
 | `MachineInfo` | `Models/MachineInfo.cs` | машина, ОС, серийники (только в отчёт), `ShortId` для батча |
 | `Passport` | `Models/Passport.cs` | снимок запуска: машина, находки, примечания, `Overall` |
-| `CpuIdentity` | `Probes/CpuIdentity.cs` | CPUID-факты; `LastLevelCacheBytes`, `Signature` |
+| `CpuIdentity` | `Probes/CpuIdentity.cs` | CPUID-факты; `LastLevelCacheBytes`, `Signature`, `ModelName`, `BaseFrequencyMhz` |
+| `CpuBrandText` | `Probes/CpuBrandText.cs` | строка имени → модель («Intel Celeron J4105») и базовая частота |
 | `CpuNameReport` | `Probes/CpuNameSources.cs` | 4 уровня имени, расхождения, `OsCores`/`OsThreads`, SMBIOS-ядра |
 | `RamReport` | `Probes/RamProbe.cs` | доступно Windows, установлено, модули, ограничения |
 | `GpuReport` / `GpuAdapterInfo` | `Probes/GpuProbe.cs` | адаптеры DXGI, feature level, PCI id, имя Windows |
@@ -54,13 +55,14 @@ third_party/FlashTester/  flashtester.exe v0.4.1 (MIT) + LICENSE + SHA256SUMS + 
 | `CapacityProbeResult` | `Storage/DiskContracts.cs` | статус/заявлено/реально/модуль/детали FlashTester |
 | `IDiskInventory` | `Storage/DiskContracts.cs` | обогащение списка дисков (без записи) |
 | `ICapacityProbe` | `Storage/DiskContracts.cs` | разрушительная проверка объёма (реализация в Storage) |
-| `SkuDatabase` | `Sku/SkuDatabase.cs` | офлайн seed: сигнатуры CPU, заявленные модели, GPU по PCI id |
+| `SkuDatabase` | `Sku/SkuDatabase.cs` | офлайн seed: сигнатуры CPU (+`Details`, `Skus`), заявленные модели, GPU по PCI id |
+| `CpuSkuResolver` | `Sku/CpuSkuResolver.cs` | подбор моделей внутри семейства по ядрам, потокам и базовой частоте |
 | `ReportTarget` / `ReportFiles` | `Report/ReportPaths.cs`, `Report/ReportWriter.cs` | куда писать и что записалось (хэши) |
 | `PassportSnapshot` | `Report/PassportSnapshot.cs` | канонический JSON, по нему считается SHA-256 |
 
 ## Правила вердиктов
 
-- CPU (`CpuAnalyzer`): FAKE при противоречии имени производителю CPUID, при нехватке ядер относительно заявленной модели (когда нет гипервизора) или кэша ниже заявленного, при «слабом» семействе с сильным именем; под чужим гипервизором FAKE понижается до SUSPICIOUS (EC-001). SUSPICIOUS при несоответствии имени семейству, расхождении уровней, а также под чужим гипервизором (KVM/VMware/…). Под Microsoft Hv/VBS вердикт не понижается, но добавляется ограничение про виртуализацию (EC-001, уточнение 2026-12-03); число ядер тогда берётся из Windows.
+- CPU (`CpuAnalyzer`): строка «Реально» называет модель из строки имени процессора (`CpuBrandText`), пока она не противоречит подписи CPUID; к модели добавляется кодовое имя и год семейства. Имя из прошивки никогда не выдаётся за реальное, если не сходится с семейством. FAKE при противоречии имени производителю CPUID, при нехватке ядер относительно заявленной модели (когда нет гипервизора) или кэша ниже заявленного, при «слабом» семействе с сильным именем; под чужим гипервизором FAKE понижается до SUSPICIOUS (EC-001). SUSPICIOUS при несоответствии имени семейству, расхождении уровней, а также под чужим гипервизором (KVM/VMware/…). Под Microsoft Hv/VBS вердикт не понижается, но добавляется ограничение про виртуализацию (EC-001, уточнение 2026-12-03); число ядер тогда берётся из Windows. Если строка имени пустая или переписана, `CpuSkuResolver` подбирает модели по ядрам и частоте (улика «Подбор модели»), а улика «Справка» даёт год, графику, память и TDP семейства.
 - RAM (`RamAnalyzer`): FAKE, если доступно Windows меньше половины установленного; SUSPICIOUS при большом резерве, расхождении с суммой модулей или доступном объёме больше установленного.
 - Диск (`DiskAnalyzer`): FAKE при `probe.usable < 90% claimed` или статусе `fake`; SUSPICIOUS при `defective`/`read-only`/`unreliable`, красных флагах шины, заглушке серийника, расхождении модели/объёма с Identify, плохом SMART. Без probe — OK + ограничение.
 - GPU (`GpuAnalyzer`): FAKE, если PCI id принадлежит слабой карте, а имя заявляет топовую; SUSPICIOUS при несовпадении имени с базой, малом VRAM, низком feature level для заявленного класса. DXGI может вернуть одну карту несколько раз (по записи на выход дисплея) — адаптеры схлопываются по vendor/device/VRAM/имени, иначе улики дублируются. Уровень возможностей — D3D11, полная поддержка DX12 не проверяется (так и написано в улике).
@@ -91,7 +93,13 @@ third_party/FlashTester/  flashtester.exe v0.4.1 (MIT) + LICENSE + SHA256SUMS + 
 
 ## Тесты (что покрыто)
 
-`CpuAnalyzerTests` (i9 на Jasper Lake, spoof бренда, гипервизор, неизвестная сигнатура), `RamAnalyzerTests` (48/8, резерв, модули), `DiskAnalyzerTests` + `SystemDiskGuardTests` (2 ТБ → 64 ГБ, системный диск, USB-подмена), `GpuAnalyzerTests` (GT 710 под именем RTX 4090), `NameComparisonTests` (в `GpuAnalyzerTests.cs`), `SkuDatabaseTests`, `FlashTesterJsonTests`, `StorageInventoryMappingTests` (в `FlashTesterJsonTests.cs`), `ReportWriterTests` + `ReportPathsTests` (в `ReportWriterTests.cs`), `MachineInfoTests` (DMI-заглушки серийника), `CliOptionsTests`.
+`CpuAnalyzerTests` (i9 на Jasper Lake, spoof бренда, гипервизор, неизвестная сигнатура), `CpuModelNamingTests` (модель из строки имени, частота, подбор J4105/J5005 по ядрам и 1,5 ГГц, пустая строка, полнота справки в базе), `RamAnalyzerTests` (48/8, резерв, модули), `DiskAnalyzerTests` + `SystemDiskGuardTests` (2 ТБ → 64 ГБ, системный диск, USB-подмена), `GpuAnalyzerTests` (GT 710 под именем RTX 4090), `NameComparisonTests` (в `GpuAnalyzerTests.cs`), `SkuDatabaseTests`, `FlashTesterJsonTests`, `StorageInventoryMappingTests` (в `FlashTesterJsonTests.cs`), `ReportWriterTests` + `ReportPathsTests` (в `ReportWriterTests.cs`), `MachineInfoTests` (DMI-заглушки серийника), `CliOptionsTests`.
+
+## Данные и утилиты
+
+- `data/sku/sku.json` — встроенная база (v4): сигнатуры CPU с `details` (кодовое имя, год, графика, память, TDP) и `skus` (модели внутри семейства с ядрами и базовой частотой), заявленные модели, GPU по PCI id.
+- `tools/data/cpu-details.json` — источник справки и моделей по семействам; правится руками.
+- `tools/update-sku-cpu-details.py` — переносит `cpu-details.json` в `sku.json` точечной вставкой строк (формат файла сохраняется), идемпотентен, пишет лог в `%TEMP%`.
 
 ## Обновление карты
 

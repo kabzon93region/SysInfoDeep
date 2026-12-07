@@ -20,6 +20,7 @@
 | Запуск | `SysInfoDeep.exe` (быстрая проверка, отчёты `.md`/`.txt` рядом с exe) |
 | Тесты | `dotnet test SysInfoDeep.sln` |
 | Иконка | `python tools\make-icon.py` (рисует `assets/app.ico` + PNG; руками не редактировать) |
+| Справочник CPU | `python tools\update-sku-cpu-details.py` (переносит `tools/data/cpu-details.json` в `data/sku/sku.json`; базу вручную не переформатировать) |
 | Линт / формат | отдельного линтера нет; анализаторы .NET включены в `dotnet build` (предупреждения) |
 
 PowerShell-скрипты запускать через `powershell.exe -ExecutionPolicy Bypass -File ...` (политика выполнения на машине блокирует прямой запуск). Скрипты в `tools/` — только ASCII и с логированием в `%TEMP%`.

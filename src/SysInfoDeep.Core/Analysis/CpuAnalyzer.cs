@@ -1,3 +1,4 @@
+using System.Globalization;
 using SysInfoDeep.Core.Models;
 using SysInfoDeep.Core.Probes;
 using SysInfoDeep.Core.Sku;
@@ -54,7 +55,18 @@ public static class CpuAnalyzer
             && identity.HypervisorVendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
         bool foreignHypervisor = identity.HypervisorPresent && !microsoftHypervisor;
 
-        string actual = DescribeActual(identity, signature, cores, threads);
+        // The brand string is written by the CPU itself, so on Intel silicon it IS the exact model
+        // ("Intel Celeron J4105"). On AMD the same string can be replaced through an MSR, so it is
+        // trusted only while it still fits the signature, the way the ARM-based mini-PCs do it.
+        bool brandFitsSilicon = signature is null
+                                || signature.MentionsName(identity.BrandString)
+                                || signature.MentionsName(identity.ModelName);
+        bool modelKnown = brandFitsSilicon && identity.ModelName.Length > 0;
+        var candidates = modelKnown
+            ? Array.Empty<CpuSku>()
+            : CpuSkuResolver.Candidates(signature, cores, threads, identity.BaseFrequencyMhz);
+
+        string actual = DescribeActual(identity, signature, cores, threads, modelKnown);
 
         // Raw values: report files only, never the console (FR-023).
         raw["cpuid.vendor"] = identity.Vendor;
@@ -63,6 +75,8 @@ public static class CpuAnalyzer
         raw["cpuid.stepping"] = identity.Stepping.ToString();
         raw["cpuid.signature"] = identity.Signature;
         raw["cpuid.brand"] = identity.BrandString;
+        raw["cpuid.modelName"] = identity.ModelName;
+        raw["cpuid.baseMhz"] = identity.BaseFrequencyMhz?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         raw["cpuid.cores"] = cores.ToString();
         raw["cpuid.coresSource"] = coresSource;
         raw["cpuid.coresRaw"] = identity.PhysicalCores.ToString();
@@ -93,6 +107,44 @@ public static class CpuAnalyzer
                 $"под гипервизором считаем по Windows: {cores} и {threads}."));
         }
         evidence.Add(new Evidence("Имя CPUID", string.IsNullOrWhiteSpace(identity.BrandString) ? "строка имени пустая" : identity.BrandString));
+
+        if (signature?.Details is { } details && !details.IsEmpty)
+        {
+            var facts = new List<string>();
+            if (!string.IsNullOrWhiteSpace(details.Graphics))
+            {
+                facts.Add(details.Graphics.Equals("нет", StringComparison.OrdinalIgnoreCase)
+                    ? "встроенной графики нет"
+                    : $"встроенная графика {details.Graphics}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(details.Memory))
+            {
+                facts.Add($"память {details.Memory}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(details.Tdp))
+            {
+                facts.Add($"TDP {details.Tdp}");
+            }
+
+            string title = string.IsNullOrWhiteSpace(details.Codename)
+                ? signature.Name
+                : details.Year > 0 ? $"{details.Codename} ({details.Year})" : details.Codename;
+
+            if (facts.Count > 0)
+            {
+                evidence.Add(new Evidence("Справка", $"{title}: {string.Join("; ", facts)}."));
+            }
+        }
+
+        if (!modelKnown && candidates.Count > 0)
+        {
+            string list = CpuSkuResolver.Describe(candidates);
+            evidence.Add(new Evidence("Подбор модели", candidates.Count == 1
+                ? $"По числу ядер и частоте это {list}; строка имени процессора не противоречит."
+                : $"По числу ядер и частоте подходит {list} — модель уточняется по строке имени из процессора."));
+        }
 
         foreach (var mismatch in names.Mismatches)
         {
@@ -212,11 +264,69 @@ public static class CpuAnalyzer
         };
     }
 
-    private static string DescribeActual(CpuIdentity identity, CpuSignature? signature, int cores, int threads)
+    /// <summary>
+    /// Describes what the chip really is, in the order a person reads it: exact model, silicon
+    /// family and year, then the numbers. The model is shown only when it fits the signature, so a
+    /// rewritten name on AMD silicon never becomes the "real" answer.
+    /// </summary>
+    private static string DescribeActual(
+        CpuIdentity identity,
+        CpuSignature? signature,
+        int cores,
+        int threads,
+        bool modelKnown)
     {
-        string name = signature?.Name ?? (string.IsNullOrWhiteSpace(identity.BrandString) ? "процессор без имени" : identity.BrandString);
-        return $"{name} — {cores} {Plural(cores, "ядро", "ядра", "ядер")}, " +
-               $"{threads} {Plural(threads, "поток", "потока", "потоков")}, кэш {identity.CacheSummary}";
+        var numbers = new List<string>
+        {
+            $"{cores} {Plural(cores, "ядро", "ядра", "ядер")}",
+            $"{threads} {Plural(threads, "поток", "потока", "потоков")}",
+        };
+
+        if (identity.FrequencyText.Length > 0)
+        {
+            numbers.Add($"{identity.FrequencyText} базовой частоты");
+        }
+
+        numbers.Add($"кэш {identity.CacheSummary}");
+
+        string family = DescribeFamily(signature);
+        string name;
+        if (modelKnown)
+        {
+            name = family.Length > 0 ? $"{identity.ModelName} ({family})" : identity.ModelName;
+        }
+        else if (signature is not null)
+        {
+            name = signature.Name;
+        }
+        else
+        {
+            name = identity.ModelName.Length > 0 ? identity.ModelName : "процессор без имени";
+        }
+
+        return $"{name} — {string.Join(", ", numbers)}";
+    }
+
+    /// <summary>Codename and year of a family, for example "Gemini Lake, 2017".</summary>
+    private static string DescribeFamily(CpuSignature? signature)
+    {
+        if (signature?.Details is not { } details || details.IsEmpty)
+        {
+            return string.Empty;
+        }
+
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(details.Codename))
+        {
+            parts.Add(details.Codename);
+        }
+
+        if (details.Year > 0)
+        {
+            parts.Add(details.Year.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return string.Join(", ", parts);
     }
 
     private static bool MentionsAmd(string brand) =>

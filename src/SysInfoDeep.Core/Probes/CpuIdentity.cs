@@ -29,6 +29,18 @@ public sealed record CpuIdentity
     /// <summary>Largest last-level cache in bytes, or 0 when CPUID did not report one.</summary>
     public long LastLevelCacheBytes => Caches.Count == 0 ? 0 : Caches.Max(c => c.SizeBytes);
 
+    /// <summary>
+    /// Exact model as the chip itself spells it, for example "Intel Celeron J4105".
+    /// Empty when the firmware left the brand string blank.
+    /// </summary>
+    public string ModelName => CpuBrandText.ModelName(BrandString);
+
+    /// <summary>Base clock from the brand string in MHz, or null when the string does not carry it.</summary>
+    public int? BaseFrequencyMhz => CpuBrandText.BaseFrequencyMhz(BrandString);
+
+    /// <summary>Base clock as text for reports, or an empty string.</summary>
+    public string FrequencyText => BaseFrequencyMhz is int mhz ? CpuBrandText.FormatFrequency(mhz) : string.Empty;
+
     /// <summary>Compact signature such as "6/9C/0" (family/model/stepping in hex).</summary>
     public string Signature => $"{Family:X}/{Model:X2}/{Stepping:X}";
 

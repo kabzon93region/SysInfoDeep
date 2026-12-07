@@ -13,6 +13,33 @@ public enum SkuClass
     High = 3,
 }
 
+/// <summary>Plain-language facts about a silicon family, so the reader does not have to search the web.</summary>
+public sealed record CpuDetails
+{
+    public string Codename { get; init; } = string.Empty;
+    public int Year { get; init; }
+    public string Graphics { get; init; } = string.Empty;
+    public string Memory { get; init; } = string.Empty;
+    public string Tdp { get; init; } = string.Empty;
+
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(Codename) && Year <= 0 && string.IsNullOrWhiteSpace(Graphics)
+        && string.IsNullOrWhiteSpace(Memory) && string.IsNullOrWhiteSpace(Tdp);
+}
+
+/// <summary>
+/// One concrete model inside a silicon family (for example Celeron J4105: 4 cores, 1.5 GHz).
+/// Cores and clock narrow the signature down to a short list of candidates when the firmware
+/// hides or rewrites the model name.
+/// </summary>
+public sealed record CpuSku
+{
+    public required string Name { get; init; }
+    public int Cores { get; init; }
+    public int Threads { get; init; }
+    public int BaseMhz { get; init; }
+}
+
 /// <summary>CPUID signature range: family/model tell the silicon family, not the exact SKU.</summary>
 public sealed record CpuSignature
 {
@@ -37,6 +64,12 @@ public sealed record CpuSignature
     public SkuClass Class { get; init; }
     public string Market { get; init; } = "unknown";
     public string Note { get; init; } = string.Empty;
+
+    /// <summary>Codename, year and typical hardware of the family; empty when not researched yet.</summary>
+    public CpuDetails? Details { get; init; }
+
+    /// <summary>Models known to use this silicon, used to name the exact chip when possible.</summary>
+    public IReadOnlyList<CpuSku> Skus { get; init; } = Array.Empty<CpuSku>();
 
     public bool Matches(string vendor, int family, int model) =>
         string.Equals(Vendor, vendor, StringComparison.OrdinalIgnoreCase) && Family == family && Model == model;

@@ -1,0 +1,310 @@
+{
+  "note": "Family facts (codename, year, graphics, memory, TDP) and known models per CPUID signature. Merged into ../sku/sku.json by tools/update-sku-cpu-details.ps1; not used at runtime.",
+  "version": 2,
+  "updated": "2026-12-07",
+  "families": [
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 30,
+      "codename": "Clarksfield", "year": 2009,
+      "graphics": "нет", "memory": "DDR3-1333", "tdp": "45-55 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 37,
+      "codename": "Arrandale", "year": 2010,
+      "graphics": "Intel HD Graphics в сборке с процессором", "memory": "DDR3-1066/1333", "tdp": "35 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 42,
+      "codename": "Sandy Bridge", "year": 2011,
+      "graphics": "HD Graphics 3000", "memory": "DDR3-1333", "tdp": "17-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 58,
+      "codename": "Ivy Bridge", "year": 2012,
+      "graphics": "HD Graphics 4000", "memory": "DDR3-1600", "tdp": "17-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 60,
+      "codename": "Haswell", "year": 2013,
+      "graphics": "HD Graphics 4600", "memory": "DDR3-1600", "tdp": "37-47 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 69,
+      "codename": "Haswell-ULT", "year": 2013,
+      "graphics": "HD Graphics 4400/5000", "memory": "DDR3L-1600", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 70,
+      "codename": "Crystal Well", "year": 2013,
+      "graphics": "Iris Pro 5200 и 128 МБ eDRAM", "memory": "DDR3L-1600", "tdp": "47 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 63,
+      "codename": "Haswell-EP", "year": 2014,
+      "graphics": "нет", "memory": "DDR4-2133 ECC", "tdp": "85-145 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 61,
+      "codename": "Broadwell-U", "year": 2015,
+      "graphics": "HD Graphics 5500", "memory": "DDR3L-1600 / LPDDR3", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 71,
+      "codename": "Broadwell-H", "year": 2015,
+      "graphics": "Iris Pro 6200", "memory": "DDR3L-1866", "tdp": "47 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 79,
+      "codename": "Broadwell-EP", "year": 2016,
+      "graphics": "нет", "memory": "DDR4-2400 ECC", "tdp": "85-145 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 78,
+      "codename": "Skylake-U", "year": 2015,
+      "graphics": "HD Graphics 520", "memory": "DDR3L-1600 / DDR4-2133", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 94,
+      "codename": "Skylake-H/S", "year": 2015,
+      "graphics": "HD Graphics 530", "memory": "DDR4-2133", "tdp": "35-91 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 142,
+      "codename": "Kaby Lake-U / Coffee Lake-U", "year": 2016,
+      "graphics": "HD Graphics 620 / UHD Graphics 620", "memory": "DDR4-2400 / LPDDR3", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 158,
+      "codename": "Kaby Lake-H / Coffee Lake-H", "year": 2017,
+      "graphics": "UHD Graphics 630", "memory": "DDR4-2666", "tdp": "45-95 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 102,
+      "codename": "Cannon Lake-U", "year": 2018,
+      "graphics": "Iris Plus, вывод изображения отключён", "memory": "DDR4-2400", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 126,
+      "codename": "Ice Lake-U", "year": 2019,
+      "graphics": "Iris Plus (G4/G7)", "memory": "LPDDR4X-3733 / DDR4-3200", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 166,
+      "codename": "Comet Lake-U", "year": 2019,
+      "graphics": "UHD Graphics 620", "memory": "DDR4-2666 / LPDDR3", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 165,
+      "codename": "Comet Lake-H/S", "year": 2020,
+      "graphics": "UHD Graphics 630", "memory": "DDR4-2933", "tdp": "35-125 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 140,
+      "codename": "Tiger Lake-U", "year": 2020,
+      "graphics": "Iris Xe Graphics", "memory": "LPDDR4X-4266 / DDR4-3200", "tdp": "12-28 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 141,
+      "codename": "Tiger Lake-H", "year": 2021,
+      "graphics": "UHD Graphics (32 EU)", "memory": "DDR4-3200", "tdp": "35-65 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 167,
+      "codename": "Rocket Lake-S", "year": 2021,
+      "graphics": "UHD Graphics 750", "memory": "DDR4-3200", "tdp": "65-125 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 154,
+      "codename": "Alder Lake-P", "year": 2022,
+      "graphics": "Iris Xe (96 EU)", "memory": "DDR5-4800 / DDR4-3200", "tdp": "28-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 151,
+      "codename": "Alder Lake-S", "year": 2022,
+      "graphics": "UHD Graphics 770", "memory": "DDR5-4800 / DDR4-3200", "tdp": "65-150 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 190,
+      "codename": "Alder Lake-N", "year": 2023,
+      "graphics": "UHD Graphics (16-32 EU)", "memory": "DDR5-4800 / DDR4-3200", "tdp": "6-15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 186,
+      "codename": "Raptor Lake-P", "year": 2023,
+      "graphics": "Iris Xe Graphics", "memory": "DDR5-5200 / DDR4-3200", "tdp": "28-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 183,
+      "codename": "Raptor Lake-S", "year": 2022,
+      "graphics": "UHD Graphics 770", "memory": "DDR5-5600", "tdp": "65-253 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 191,
+      "codename": "Raptor Lake-S Refresh", "year": 2023,
+      "graphics": "UHD Graphics 770", "memory": "DDR5-5600", "tdp": "65-253 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 172,
+      "codename": "Meteor Lake", "year": 2023,
+      "graphics": "Intel Arc (Xe LPG)", "memory": "LPDDR5X-7467 / DDR5-5600", "tdp": "28-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 170,
+      "codename": "Meteor Lake-U", "year": 2023,
+      "graphics": "Intel Graphics (Xe LPG)", "memory": "LPDDR5-6400", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 198,
+      "codename": "Arrow Lake-S", "year": 2024,
+      "graphics": "Intel Graphics (Xe LPG)", "memory": "DDR5-6400", "tdp": "65-250 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 197,
+      "codename": "Arrow Lake-H", "year": 2025,
+      "graphics": "Intel Arc (Xe LPG+)", "memory": "LPDDR5X / DDR5-6400", "tdp": "28-45 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 181,
+      "codename": "Arrow Lake-U", "year": 2025,
+      "graphics": "Intel Graphics (Xe LPG)", "memory": "LPDDR5X-7467", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 189,
+      "codename": "Lunar Lake", "year": 2024,
+      "graphics": "Intel Arc 130V/140V", "memory": "LPDDR5X-8533, припаяна к плате", "tdp": "17-30 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 204,
+      "codename": "Panther Lake", "year": 2026,
+      "graphics": "Intel Arc (Xe3)", "memory": "LPDDR5X", "tdp": ""
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 213,
+      "codename": "Wildcat Lake", "year": 2026,
+      "graphics": "Intel Graphics", "memory": "LPDDR5X", "tdp": ""
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 28,
+      "codename": "Bonnell", "year": 2008,
+      "graphics": "GMA 950 / GMA 3150", "memory": "DDR2-667", "tdp": "2-8 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 54,
+      "codename": "Cedarview", "year": 2011,
+      "graphics": "GMA 3650/3600", "memory": "DDR3-1066", "tdp": "4-13 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 55,
+      "codename": "Bay Trail", "year": 2013,
+      "graphics": "Intel HD Graphics (Bay Trail)", "memory": "DDR3L-1333", "tdp": "4-10 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 76,
+      "codename": "Cherry Trail / Braswell", "year": 2015,
+      "graphics": "HD Graphics 400/405", "memory": "DDR3L-1600", "tdp": "4-10 Вт",
+      "skus": [
+        { "name": "Celeron N3000", "cores": 2, "threads": 2, "baseMhz": 1040 },
+        { "name": "Celeron N3050", "cores": 2, "threads": 2, "baseMhz": 1600 },
+        { "name": "Celeron N3060", "cores": 2, "threads": 2, "baseMhz": 1600 },
+        { "name": "Celeron N3150", "cores": 4, "threads": 4, "baseMhz": 1600 },
+        { "name": "Celeron N3160", "cores": 4, "threads": 4, "baseMhz": 1600 },
+        { "name": "Pentium N3700", "cores": 4, "threads": 4, "baseMhz": 1600 },
+        { "name": "Pentium N3710", "cores": 4, "threads": 4, "baseMhz": 1600 }
+      ]
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 92,
+      "codename": "Apollo Lake", "year": 2016,
+      "graphics": "HD Graphics 500/505", "memory": "DDR3L-1600 / LPDDR4", "tdp": "6-12 Вт",
+      "skus": [
+        { "name": "Celeron N3350", "cores": 2, "threads": 2, "baseMhz": 1100 },
+        { "name": "Celeron N3450", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Pentium N4200", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Celeron J3355", "cores": 2, "threads": 2, "baseMhz": 2000 },
+        { "name": "Celeron J3455", "cores": 4, "threads": 4, "baseMhz": 1500 },
+        { "name": "Pentium J4205", "cores": 4, "threads": 4, "baseMhz": 1500 }
+      ]
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 122,
+      "codename": "Gemini Lake", "year": 2017,
+      "graphics": "UHD Graphics 600/605", "memory": "DDR4-2400 / LPDDR4", "tdp": "6-10 Вт",
+      "skus": [
+        { "name": "Celeron N4000", "cores": 2, "threads": 2, "baseMhz": 1100 },
+        { "name": "Celeron N4020", "cores": 2, "threads": 2, "baseMhz": 1100 },
+        { "name": "Celeron N4100", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Celeron N4120", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Pentium Silver N5000", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Pentium Silver N5030", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Celeron J4005", "cores": 2, "threads": 2, "baseMhz": 2000 },
+        { "name": "Celeron J4105", "cores": 4, "threads": 4, "baseMhz": 1500 },
+        { "name": "Celeron J4125", "cores": 4, "threads": 4, "baseMhz": 2000 },
+        { "name": "Pentium Silver J5005", "cores": 4, "threads": 4, "baseMhz": 1500 }
+      ]
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 150,
+      "codename": "Elkhart Lake", "year": 2020,
+      "graphics": "UHD Graphics", "memory": "DDR4-3200 / LPDDR4X", "tdp": "6-12 Вт"
+    },
+    {
+      "vendor": "GenuineIntel", "family": 6, "model": 156,
+      "codename": "Jasper Lake", "year": 2021,
+      "graphics": "UHD Graphics (16-32 EU)", "memory": "DDR4-2933 / LPDDR4X", "tdp": "6-10 Вт",
+      "skus": [
+        { "name": "Celeron N4500", "cores": 2, "threads": 2, "baseMhz": 1100 },
+        { "name": "Celeron N5100", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Celeron N5105", "cores": 4, "threads": 4, "baseMhz": 2000 },
+        { "name": "Celeron N5095", "cores": 4, "threads": 4, "baseMhz": 2000 },
+        { "name": "Celeron N5095A", "cores": 4, "threads": 4, "baseMhz": 2000 },
+        { "name": "Pentium Silver N6000", "cores": 4, "threads": 4, "baseMhz": 1100 },
+        { "name": "Pentium Silver N6005", "cores": 4, "threads": 4, "baseMhz": 2000 }
+      ]
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 23, "model": 17,
+      "codename": "Raven Ridge", "year": 2018,
+      "graphics": "Radeon Vega 3/8/10", "memory": "DDR4-2400", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 23, "model": 24,
+      "codename": "Picasso", "year": 2019,
+      "graphics": "Radeon Vega 3/8/10", "memory": "DDR4-2400", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 23, "model": 32,
+      "codename": "Dali", "year": 2020,
+      "graphics": "Radeon Vega 3", "memory": "DDR4-2400", "tdp": "6-15 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 23, "model": 96,
+      "codename": "Renoir", "year": 2020,
+      "graphics": "Radeon Vega 5/6/7", "memory": "DDR4-3200 / LPDDR4X", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 23, "model": 104,
+      "codename": "Lucienne", "year": 2021,
+      "graphics": "Radeon Vega 6/7", "memory": "DDR4-3200", "tdp": "15 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 25, "model": 80,
+      "codename": "Cezanne", "year": 2021,
+      "graphics": "Radeon Vega 6/7/8", "memory": "DDR4-3200 / LPDDR4X", "tdp": "15-45 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 25, "model": 68,
+      "codename": "Rembrandt", "year": 2022,
+      "graphics": "Radeon 660M/680M", "memory": "DDR5-4800 / LPDDR5", "tdp": "15-45 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 25, "model": 116,
+      "codename": "Phoenix", "year": 2023,
+      "graphics": "Radeon 740M/760M/780M", "memory": "DDR5-5600 / LPDDR5X", "tdp": "15-54 Вт"
+    },
+    {
+      "vendor": "AuthenticAMD", "family": 25, "model": 33,
+      "codename": "Vermeer", "year": 2020,
+      "graphics": "нет", "memory": "DDR4-3200", "tdp": "65-105 Вт"
+    }
+  ]
+}
