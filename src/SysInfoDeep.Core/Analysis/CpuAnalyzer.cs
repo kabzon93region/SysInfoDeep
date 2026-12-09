@@ -66,7 +66,17 @@ public static class CpuAnalyzer
             ? Array.Empty<CpuSku>()
             : CpuSkuResolver.Candidates(signature, cores, threads, identity.BaseFrequencyMhz);
 
-        string actual = DescribeActual(identity, signature, cores, threads, modelKnown);
+        // CPUID leaf 1 carries the logical processor count per package. Every x86 part has at
+        // most two threads per core (SMT), so three or more is not a specification — it is a
+        // number written by hand. Seen on a fake Gemini Lake laptop: 4 cores / 64 threads.
+        bool impossibleTopology = !identity.HypervisorPresent && cores > 0 && threads > cores * 2;
+
+        // Windows and the firmware count threads independently; when they disagree without a
+        // hypervisor, one of the two levels was rewritten.
+        int? osThreads = names.OsThreads is > 0 ? names.OsThreads : null;
+        bool threadsDisagree = !identity.HypervisorPresent && osThreads is int reported && reported != threads;
+
+        string actual = DescribeActual(identity, signature, cores, threads, modelKnown, impossibleTopology, osThreads);
 
         // Raw values: report files only, never the console (FR-023).
         raw["cpuid.vendor"] = identity.Vendor;
@@ -107,6 +117,23 @@ public static class CpuAnalyzer
                 $"под гипервизором считаем по Windows: {cores} и {threads}."));
         }
         evidence.Add(new Evidence("Имя CPUID", string.IsNullOrWhiteSpace(identity.BrandString) ? "строка имени пустая" : identity.BrandString));
+
+        if (impossibleTopology || threadsDisagree)
+        {
+            string cpuidPart = $"{cores} {Plural(cores, "ядро", "ядра", "ядер")} / {threads} {Plural(threads, "поток", "потока", "потоков")}";
+            string windowsPart = osThreads is int osCount
+                ? $"{names.OsCores?.ToString() ?? "?"} / {osCount}"
+                : "не сообщает";
+            string firmwarePart = names.SmbiosThreads is > 0
+                ? $"{names.SmbiosCores?.ToString() ?? "?"} / {names.SmbiosThreads}"
+                : "не сообщает";
+            evidence.Add(new Evidence("Топология", $"CPUID: {cpuidPart}; Windows: {windowsPart}; прошивка (SMBIOS): {firmwarePart}."));
+        }
+
+        if (impossibleTopology)
+        {
+            evidence.Add(new Evidence("Топология", $"Ядер {cores}, а потоков {threads}: у x86 бывает не больше двух потоков на ядро. Число потоков в CPUID записано вручную."));
+        }
 
         if (signature?.Details is { } details && !details.IsEmpty)
         {
@@ -175,6 +202,14 @@ public static class CpuAnalyzer
             verdict = Verdict.Fake;
             summary = $"Имя процессора «{identity.BrandString}» не совпадает с производителем по CPUID ({identity.VendorName}).";
         }
+        else if (impossibleTopology)
+        {
+            verdict = Verdict.Fake;
+            summary =
+                $"CPUID сообщает {threads} {Plural(threads, "поток", "потока", "потоков")} при {cores} {Plural(cores, "ядре", "ядрах", "ядрах")}: " +
+                "у x86 не бывает больше двух потоков на ядро, значит число потоков переписано в прошивке" +
+                (osThreads is int honestThreads ? $", а Windows видит {honestThreads}." : ".");
+        }
         else if (coreContradiction || cacheContradiction)
         {
             verdict = Verdict.Fake;
@@ -202,7 +237,13 @@ public static class CpuAnalyzer
         else if (signature is not null && claim is null && !signature.MentionsName(identity.BrandString))
         {
             verdict = Verdict.Suspicious;
-            summary = $"Имя «{identity.BrandString}» не относится к семейству {signature.Name}, которое сообщает CPUID.";
+
+            // "Genuine Intel(R) CPU @ 1.50GHz" carries no model at all: the firmware either left
+            // the string empty or overwrote it, which is worth naming as such.
+            bool noModelInName = identity.ModelName.Length == 0 || !identity.ModelName.Any(char.IsDigit);
+            summary = noModelInName
+                ? $"Строка имени «{identity.BrandString}» не содержит модели процессора — прошивка её стёрла или подменила. По подписи и параметрам это {signature.Name}."
+                : $"Имя «{identity.BrandString}» не относится к семейству {signature.Name}, которое сообщает CPUID.";
         }
         else if (names.Mismatches.Count > 0)
         {
@@ -274,13 +315,25 @@ public static class CpuAnalyzer
         CpuSignature? signature,
         int cores,
         int threads,
-        bool modelKnown)
+        bool modelKnown,
+        bool impossibleTopology,
+        int? osThreads)
     {
         var numbers = new List<string>
         {
             $"{cores} {Plural(cores, "ядро", "ядра", "ядер")}",
-            $"{threads} {Plural(threads, "поток", "потока", "потоков")}",
         };
+
+        // An impossible thread count is still what the chip reports, so it stays in the line, but
+        // the reader is told at once that Windows counts differently.
+        if (impossibleTopology && osThreads is int honestThreads)
+        {
+            numbers.Add($"{threads} {Plural(threads, "поток", "потока", "потоков")} по CPUID (Windows видит {honestThreads})");
+        }
+        else
+        {
+            numbers.Add($"{threads} {Plural(threads, "поток", "потока", "потоков")}");
+        }
 
         if (identity.FrequencyText.Length > 0)
         {

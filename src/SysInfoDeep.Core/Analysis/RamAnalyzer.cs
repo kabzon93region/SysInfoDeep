@@ -45,6 +45,21 @@ public static class RamAnalyzer
             evidence.Add(new Evidence("Модули (" + report.ModuleSource + ")", modules));
         }
 
+        // Fake firmware often leaves the module table at its defaults: "ABCD" as the vendor and a
+        // counting sequence as the part number. Real sticks never say that.
+        var placeholderModules = report.Modules
+            .Where(m => LooksLikePlaceholder(m.Manufacturer) || LooksLikePlaceholder(m.PartNumber))
+            .ToList();
+
+        if (placeholderModules.Count > 0)
+        {
+            string samples = string.Join(", ", placeholderModules
+                .Take(2)
+                .Select(m => $"«{(m.Manufacturer + " " + m.PartNumber).Trim()}»"));
+            evidence.Add(new Evidence("Модули (SMBIOS)",
+                $"Производитель и номер модуля выглядят как заглушка ({samples}): прошивка не заполняла настоящие данные."));
+        }
+
         Verdict verdict = Verdict.Ok;
         string summary;
         string claimed = installed > 0 ? $"{Format.BytesBinary(installed)} установлено" : "объём не заявлен";
@@ -92,6 +107,12 @@ public static class RamAnalyzer
             limitations.Add("Список модулей памяти не прочитан: вывод сделан по объёмам от Windows и прошивки.");
         }
 
+        if (verdict == Verdict.Ok && placeholderModules.Count > 0)
+        {
+            verdict = Verdict.Suspicious;
+            summary = "Объём сходится, но данные модулей памяти выглядят как заглушка: прошивка не заполняла производителя и номер.";
+        }
+
         if (!report.SmbiosAvailable && installed > 0)
         {
             limitations.Add("SMBIOS недоступен без прав администратора: модель и частота модулей не проверены (EC-003).");
@@ -110,5 +131,37 @@ public static class RamAnalyzer
             Limited = limitations.Count > 0,
             Limitations = limitations,
         };
+    }
+
+    /// <summary>
+    /// The SMBIOS module table on faked firmware keeps its factory defaults: "ABCD", "0000",
+    /// a running number, "To be filled by O.E.M.". No real stick reports that.
+    /// </summary>
+    private static bool LooksLikePlaceholder(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        string text = new string(value.Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+        if (text.Length < 3)
+        {
+            return false;
+        }
+
+        if (text.All(c => c == text[0]))
+        {
+            return true;
+        }
+
+        if (text.All(char.IsDigit))
+        {
+            return true;
+        }
+
+        return text is "ABCD" or "ABCDEF" or "TEST" or "SERIAL" or "NONE" or "UNKNOWN" or "NA"
+            || text.StartsWith("TOBEFILLED", StringComparison.Ordinal)
+            || text.StartsWith("DEFAULTSTRING", StringComparison.Ordinal);
     }
 }

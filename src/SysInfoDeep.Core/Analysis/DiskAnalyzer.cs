@@ -247,7 +247,11 @@ public static class DiskAnalyzer
         string model = disk.Model.ToUpperInvariant();
         string bus = disk.Bus.ToUpperInvariant();
 
-        bool claimsNvme = model.Contains("NVME", StringComparison.Ordinal) || model.Contains("M.2", StringComparison.Ordinal);
+        // "M.2" is a connector, not a protocol: "M.2-SATA-BS26b" is an honest name for a SATA
+        // drive in an M.2 slot, so only NVMe/PCIe in the name counts as a protocol claim.
+        bool claimsNvme = model.Contains("NVME", StringComparison.Ordinal)
+                          || model.Contains("PCIE", StringComparison.Ordinal)
+                          || model.Contains("PCI-E", StringComparison.Ordinal);
         bool claimsSsd = claimsNvme || model.Contains("SSD", StringComparison.Ordinal);
 
         if (claimsNvme && bus is not "NVME")

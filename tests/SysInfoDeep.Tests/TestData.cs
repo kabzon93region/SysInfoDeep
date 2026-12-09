@@ -44,7 +44,15 @@ internal static class TestData
         };
     }
 
-    public static CpuNameReport Names(string claimed, string cpuid = "", string wmi = "", string smbios = "")
+    public static CpuNameReport Names(
+        string claimed,
+        string cpuid = "",
+        string wmi = "",
+        string smbios = "",
+        int? osCores = null,
+        int? osThreads = null,
+        int? smbiosCores = null,
+        int? smbiosThreads = null)
     {
         var cpuidName = string.IsNullOrWhiteSpace(cpuid) ? claimed : cpuid;
         var levels = new List<CpuNameLevel>
@@ -74,6 +82,10 @@ internal static class TestData
             ClaimedSource = CpuNameSources.RegistrySource,
             CpuidName = cpuidName,
             Mismatches = mismatches,
+            OsCores = osCores,
+            OsThreads = osThreads,
+            SmbiosCores = smbiosCores,
+            SmbiosThreads = smbiosThreads,
         };
     }
 

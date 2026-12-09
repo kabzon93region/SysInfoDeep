@@ -5,8 +5,8 @@
 **Честный паспорт железа ноутбука: что заявлено в Windows против того, что реально.**
 Выявление подделок CPU / RAM / SSD / GPU в дешёвых ноутбуках с маркетплейсов.
 
-> Статус: **MVP-сборка 0.1.0** — портативный exe, идентификация CPU/RAM/диска/GPU, вердикты и отчёты `.md` + `.txt`.
-> В офлайн-базе 53 семейства процессоров и 382 видеокарты; 133 автотеста. Дальше: обкатка на первой партии ноутбуков (M2).
+> Статус: **MVP-сборка 0.1.1** — портативный exe, идентификация CPU/RAM/диска/GPU, вердикты и отчёты `.md` + `.txt`.
+> В офлайн-базе 53 семейства процессоров и 382 видеокарты; 138 автотестов. Дальше: обкатка на первой партии ноутбуков (M2).
 > Лицензия: MIT.
 
 **Скачать:** готовый `SysInfoDeep.exe` — в разделе [Releases](../../releases/latest). Установка не нужна, .NET на проверяемой машине не требуется.
@@ -85,6 +85,6 @@ dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:Pub
 
 **Honest hardware passport for laptops: claimed vs real.** Detects fake CPU / RAM / SSD / GPU specs in cheap marketplace laptops by querying hardware directly, cross-checking sources, and verifying with behavior tests — producing an evidence report for disputes.
 
-Status: MVP build 0.1.0 (portable single-file exe, CPU/RAM/disk/GPU identification, verdicts, `.md` + `.txt` reports; 53 CPU families and 382 GPUs in the offline database; 133 tests). Next: first-batch validation (M2). MIT license. Download: [Releases](../../releases/latest).
+Status: MVP build 0.1.1 (portable single-file exe, CPU/RAM/disk/GPU identification, verdicts, `.md` + `.txt` reports; 53 CPU families and 382 GPUs in the offline database; 138 tests). Next: first-batch validation (M2). MIT license. Download: [Releases](../../releases/latest).
 
 Closed tools (CPU-Z, GPU-Z, HWiNFO, AIDA64) have no source; we build from open components (FlashTester, CrystalDiskInfo, VMAware) plus our own code. See [docs/REUSE.md](docs/REUSE.md).
