@@ -5,13 +5,17 @@
 **Честный паспорт железа ноутбука: что заявлено в Windows против того, что реально.**
 Выявление подделок CPU / RAM / SSD / GPU в дешёвых ноутбуках с маркетплейсов.
 
-> Статус: **M0 выполнен** — портативный exe, идентификация CPU/RAM/диска/GPU, вердикты и отчёты `.md` + `.txt`.
-> Дальше: M1 — детект подделок на симулированных сценариях, M2 — обкатка на партии. Дедлайн MVP: **2026-12-06**.
+> Статус: **MVP-сборка 0.1.0** — портативный exe, идентификация CPU/RAM/диска/GPU, вердикты и отчёты `.md` + `.txt`.
+> В офлайн-базе 53 семейства процессоров и 382 видеокарты; 133 автотеста. Дальше: обкатка на первой партии ноутбуков (M2).
 > Лицензия: MIT.
+
+**Скачать:** готовый `SysInfoDeep.exe` — в разделе [Releases](../../releases/latest). Установка не нужна, .NET на проверяемой машине не требуется.
 
 ## Зачем
 
 Дешёвые ноутбуки часто показывают в Windows «i9 / 48 ГБ / 2 ТБ SSD», а внутри — Celeron N95, 8 ГБ и 64 ГБ eMMC. Обманывают на уровне реестра, BIOS, имени процессора (AMD MSR) и прошивки контроллера диска. SysInfoDeep опрашивает железо напрямую, сверяет источники и проверяет поведением — и выдаёт вердикт с доказательствами для спора.
+
+Программа называет процессор так, как его видит сама: «Intel Celeron J4105 (Gemini Lake, 2017) — 4 ядра, 4 потока, 1,5 ГГц, кэш 4 МБ», плюс справка о семействе (графика, память, TDP) — искать модель в интернете не нужно.
 
 Подтверждённые случаи и механизмы: [docs/RESEARCH.md](docs/RESEARCH.md).
 
@@ -37,7 +41,7 @@ SysInfoDeep.exe --help                  справка на русском
 
 Отчёты всегда сохраняются в `.md` и `.txt` (FR-017). По умолчанию — рядом с программой; если задана папка (`--out`/`--report`), то в неё. Когда папка недоступна для записи, программа пробует временную папку, затем папку программы и текущую папку, и сообщает фактический путь. Коды возврата: `0` — всё в порядке, `1` — подозрительно, `2` — подделка, `3` — ошибка, `64` — неверные параметры.
 
-## Сборка и тесты (проверено на M0)
+## Сборка и тесты
 
 ```
 dotnet test SysInfoDeep.sln
@@ -55,7 +59,7 @@ dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:Pub
 - `src/SysInfoDeep.Core` — опрос CPU (CPUID в пользовательском режиме), памяти, GPU (DXGI + D3D11), сборка вердиктов, отчёты.
 - `src/SysInfoDeep.Storage` — паспорт диска (IOCTL, NVMe/ATA Identify, SMART), встроенный FlashTester (извлекается во временную папку), защита системного диска.
 - `src/SysInfoDeep.Cli` — читаемый CLI на русском, батч-режим, портативная сборка.
-- `data/sku/` — офлайн-база моделей CPU/GPU (seed), встроена в exe.
+- `data/sku/` — офлайн-база моделей CPU/GPU, встроена в exe; справка по семействам и модели внутри семейств.
 - `third_party/FlashTester/` — вендоренный `flashtester.exe` v0.4.1 (MIT) + лицензия + SHA-256.
 
 Карта кода: [docs/CODE-MAP.md](docs/CODE-MAP.md). Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -81,6 +85,6 @@ dotnet publish src/SysInfoDeep.Cli -c Release -r win-x64 --self-contained -p:Pub
 
 **Honest hardware passport for laptops: claimed vs real.** Detects fake CPU / RAM / SSD / GPU specs in cheap marketplace laptops by querying hardware directly, cross-checking sources, and verifying with behavior tests — producing an evidence report for disputes.
 
-Status: M0 done (portable single-file exe, CPU/RAM/disk/GPU identification, verdicts, `.md` + `.txt` reports). Next: M1 fake detection on simulated scenarios, M2 first-batch validation. MVP deadline: 2026-12-06. MIT license.
+Status: MVP build 0.1.0 (portable single-file exe, CPU/RAM/disk/GPU identification, verdicts, `.md` + `.txt` reports; 53 CPU families and 382 GPUs in the offline database; 133 tests). Next: first-batch validation (M2). MIT license. Download: [Releases](../../releases/latest).
 
 Closed tools (CPU-Z, GPU-Z, HWiNFO, AIDA64) have no source; we build from open components (FlashTester, CrystalDiskInfo, VMAware) plus our own code. See [docs/REUSE.md](docs/REUSE.md).
