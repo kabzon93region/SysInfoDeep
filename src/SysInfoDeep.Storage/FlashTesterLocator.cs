@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Security.Cryptography;
+using SysInfoDeep.Core.Report;
 
 namespace SysInfoDeep.Storage;
 
@@ -41,7 +42,7 @@ public static class FlashTesterLocator
         string sibling = Path.Combine(AppContext.BaseDirectory, "flashtester.exe");
         if (File.Exists(sibling))
         {
-            string siblingHash = HashFile(sibling);
+            string siblingHash = PassportSnapshot.ComputeFileHash(sibling);
             if (siblingHash == ExpectedSha256)
             {
                 return new FlashTesterBinary(sibling, "портативная папка", siblingHash, ExpectedVersion);
@@ -57,13 +58,13 @@ public static class FlashTesterLocator
         try
         {
             Directory.CreateDirectory(tempDirectory);
-            if (File.Exists(extracted) && HashFile(extracted) == embeddedHash)
+            if (File.Exists(extracted) && PassportSnapshot.ComputeFileHash(extracted) == embeddedHash)
             {
                 return new FlashTesterBinary(extracted, "временная папка (извлечён из exe)", embeddedHash, ExpectedVersion);
             }
 
             File.WriteAllBytes(extracted, embedded);
-            string writtenHash = HashFile(extracted);
+            string writtenHash = PassportSnapshot.ComputeFileHash(extracted);
             if (writtenHash != embeddedHash)
             {
                 note = "Извлечённый flashtester.exe не совпал по SHA-256.";
@@ -82,7 +83,7 @@ public static class FlashTesterLocator
         {
             string fallback = Path.Combine(AppContext.BaseDirectory, "flashtester.exe");
             File.WriteAllBytes(fallback, embedded);
-            string fallbackHash = HashFile(fallback);
+            string fallbackHash = PassportSnapshot.ComputeFileHash(fallback);
             if (fallbackHash == embeddedHash)
             {
                 note = "FlashTester извлечён рядом с exe (портативная папка).";
@@ -121,19 +122,6 @@ public static class FlashTesterLocator
     }
 
     private static string Hash(byte[] data) => Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
-
-    private static string HashFile(string path)
-    {
-        try
-        {
-            using var stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-        }
-        catch (Exception)
-        {
-            return string.Empty;
-        }
-    }
 
     /// <summary>Version string of the embedded tool, for the report header.</summary>
     public static string ToolVersion => ExpectedVersion;

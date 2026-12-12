@@ -66,11 +66,7 @@ public static class Format
             return bytes + " Б";
         }
 
-        string number = value >= 100 ? value.ToString("0", CultureInfo.InvariantCulture)
-            : value >= 10 ? value.ToString("0.#", CultureInfo.InvariantCulture)
-            : value.ToString("0.##", CultureInfo.InvariantCulture);
-
-        return number.Replace('.', ',') + " " + unit;
+        return FormatNumber(value) + " " + unit;
     }
 
     public static string BytesExact(long bytes) => bytes.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ') + " байт";
@@ -108,11 +104,17 @@ public static class Format
             return bytes + " Б";
         }
 
+        return FormatNumber(value) + " " + unit;
+    }
+
+    /// <summary>Renders a size as a number with at most two fraction digits and a comma separator.</summary>
+    private static string FormatNumber(double value)
+    {
         string number = value >= 100 ? value.ToString("0", CultureInfo.InvariantCulture)
             : value >= 10 ? value.ToString("0.#", CultureInfo.InvariantCulture)
             : value.ToString("0.##", CultureInfo.InvariantCulture);
 
-        return number.Replace('.', ',') + " " + unit;
+        return number.Replace('.', ',');
     }
 
     public static string DateTime(DateTimeOffset value) =>

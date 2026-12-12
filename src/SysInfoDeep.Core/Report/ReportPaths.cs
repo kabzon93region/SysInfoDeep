@@ -37,7 +37,7 @@ public static class ReportPaths
         string currentDirectory = workingDirectory ?? Environment.CurrentDirectory;
 
         string directory;
-        string baseName = Sanitize(defaultBaseName);
+        string baseName = SanitizeFileName(defaultBaseName);
 
         if (!string.IsNullOrWhiteSpace(reportFile))
         {
@@ -47,7 +47,7 @@ public static class ReportPaths
             string fileName = Path.GetFileNameWithoutExtension(full);
             if (!string.IsNullOrWhiteSpace(fileName))
             {
-                baseName = Sanitize(fileName);
+                baseName = SanitizeFileName(fileName);
             }
         }
         else if (!string.IsNullOrWhiteSpace(outDirectory))
@@ -116,7 +116,17 @@ public static class ReportPaths
     }
 
     /// <summary>Short technical reason for the report footer; never shown as the main message.</summary>
-    private static string DescribeWriteProblem(string directory)
+    private static string DescribeWriteProblem(string directory) =>
+        TryProbe(directory, out string problem) ? "запись прошла" : problem;
+
+    /// <summary>Checks writability by creating the folder and a probe file, then removing it.</summary>
+    public static bool IsWritable(string directory) => TryProbe(directory, out _);
+
+    /// <summary>
+    /// Creates the folder if needed, writes one byte into a probe file and removes it again.
+    /// Returns false (and the reason) when the folder cannot be written.
+    /// </summary>
+    private static bool TryProbe(string directory, out string problem)
     {
         string probe = Path.Combine(directory, ".sysinfodeep-write-probe-" + Guid.NewGuid().ToString("N"));
         try
@@ -124,44 +134,12 @@ public static class ReportPaths
             System.IO.Directory.CreateDirectory(directory);
             using var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             stream.WriteByte(0x20);
-            return "запись прошла";
+            problem = string.Empty;
+            return true;
         }
         catch (Exception ex)
         {
-            return ex.GetType().Name + ": " + ex.Message;
-        }
-        finally
-        {
-            try
-            {
-                if (File.Exists(probe))
-                {
-                    File.Delete(probe);
-                }
-            }
-            catch (Exception)
-            {
-                // A leftover probe file does not make the folder unusable.
-            }
-        }
-    }
-
-    /// <summary>Checks writability by creating the folder and a probe file, then removing it.</summary>
-    public static bool IsWritable(string directory)
-    {
-        string probe = Path.Combine(directory, ".sysinfodeep-write-probe-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            System.IO.Directory.CreateDirectory(directory);
-            using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.WriteByte(0x20);
-            }
-
-            return true;
-        }
-        catch (Exception)
-        {
+            problem = ex.GetType().Name + ": " + ex.Message;
             return false;
         }
         finally
@@ -180,7 +158,8 @@ public static class ReportPaths
         }
     }
 
-    private static string Sanitize(string name)
+    /// <summary>Replaces characters Windows forbids in a file name, then trims spaces and trailing dots.</summary>
+    public static string SanitizeFileName(string name)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var cleaned = new string(name.Select(c => invalid.Contains(c) ? '-' : c).ToArray());

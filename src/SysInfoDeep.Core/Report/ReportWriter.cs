@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using SysInfoDeep.Core.Analysis;
 using SysInfoDeep.Core.Models;
@@ -54,8 +53,8 @@ public static class ReportWriter
             TextPath = target.TextPath,
             JsonPath = jsonPath,
             DataHash = dataHash,
-            MarkdownHash = FileHash(target.MarkdownPath),
-            TextHash = FileHash(target.TextPath),
+            MarkdownHash = PassportSnapshot.ComputeFileHash(target.MarkdownPath),
+            TextHash = PassportSnapshot.ComputeFileHash(target.TextPath),
             Warnings = warnings,
         };
     }
@@ -259,19 +258,6 @@ public static class ReportWriter
         builder.AppendLine();
 
         return builder.ToString();
-    }
-
-    private static string FileHash(string path)
-    {
-        try
-        {
-            using var stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
-        }
-        catch (Exception)
-        {
-            return string.Empty;
-        }
     }
 
     private static string Join(string left, string right)

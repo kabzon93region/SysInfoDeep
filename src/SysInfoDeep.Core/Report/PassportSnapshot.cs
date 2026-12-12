@@ -71,6 +71,23 @@ public sealed record PassportSnapshot
     public static string ComputeHash(string json) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant();
 
+    /// <summary>
+    /// SHA-256 of a file in lower-case hex; empty when the file cannot be read. The single place
+    /// that hashes report files and the bundled FlashTester binary.
+    /// </summary>
+    public static string ComputeFileHash(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
+    }
+
     private static ComponentSnapshot ToSnapshot(ComponentFinding finding) => new()
     {
         Id = finding.Component.ToString().ToLowerInvariant(),

@@ -57,8 +57,8 @@ third_party/FlashTester/  flashtester.exe v0.4.1 (MIT) + LICENSE + SHA256SUMS + 
 | `ICapacityProbe` | `Storage/DiskContracts.cs` | разрушительная проверка объёма (реализация в Storage) |
 | `SkuDatabase` | `Sku/SkuDatabase.cs` | офлайн seed: сигнатуры CPU (+`Details`, `Skus`), заявленные модели, GPU по PCI id |
 | `CpuSkuResolver` | `Sku/CpuSkuResolver.cs` | подбор моделей внутри семейства по ядрам, потокам и базовой частоте |
-| `ReportTarget` / `ReportFiles` | `Report/ReportPaths.cs`, `Report/ReportWriter.cs` | куда писать и что записалось (хэши) |
-| `PassportSnapshot` | `Report/PassportSnapshot.cs` | канонический JSON, по нему считается SHA-256 |
+| `ReportTarget` / `ReportFiles` | `Report/ReportPaths.cs`, `Report/ReportWriter.cs` | куда писать и что записалось (хэши); `SanitizeFileName` — единственное правило имени файла отчёта |
+| `PassportSnapshot` | `Report/PassportSnapshot.cs` | канонический JSON, `ComputeHash` (данные) и `ComputeFileHash` (файлы: отчёт, встроенный FlashTester) |
 
 ## Правила вердиктов
 

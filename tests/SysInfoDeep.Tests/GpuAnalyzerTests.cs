@@ -141,4 +141,15 @@ public sealed class NameComparisonTests
     {
         Assert.True(NameComparison.SharesModelToken(string.Empty, "Intel Core i9-13900H"));
     }
+
+    [Fact]
+    public void ForDisplay_StripsMarksButKeepsTheCasing()
+    {
+        // The display form never changes the case, so a lower-case mark is left exactly as it came.
+        Assert.Equal("amd ryzen (r) 5700x", NameComparison.ForDisplay("amd ryzen (r) 5700x"));
+        Assert.Equal("Intel Core i9-13900H", NameComparison.ForDisplay("Intel(R) Core(TM) i9-13900H"));
+
+        // The comparison form upper-cases first, so the same mark has already become "(R)".
+        Assert.Equal("AMD RYZEN 5700X", NameComparison.Normalize("amd ryzen (r) 5700x"));
+    }
 }

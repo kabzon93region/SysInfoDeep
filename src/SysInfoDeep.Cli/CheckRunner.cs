@@ -149,19 +149,26 @@ internal sealed class CheckRunner
         {
             watch.Stop();
             _ui.Stage(++_stage, TotalStages, title, "ошибка", watch.Elapsed);
-            return new ComponentFinding
-            {
-                Component = component,
-                Title = title,
-                Verdict = Verdict.Unknown,
-                Claimed = "не удалось прочитать",
-                Actual = "не удалось прочитать",
-                Summary = "Проверка не удалась: " + ex.Message,
-                Limited = true,
-                Limitations = new[] { "Компонент пропущен из-за ошибки: " + ex.Message },
-            };
+            return FailedFinding(
+                component,
+                title,
+                "Проверка не удалась: " + ex.Message,
+                "Компонент пропущен из-за ошибки: " + ex.Message);
         }
     }
+
+    /// <summary>A component that could not be read at all: unknown verdict, one reason, one limit.</summary>
+    private static ComponentFinding FailedFinding(ComponentId component, string title, string summary, string limitation) => new()
+    {
+        Component = component,
+        Title = title,
+        Verdict = Verdict.Unknown,
+        Claimed = "не удалось прочитать",
+        Actual = "не удалось прочитать",
+        Summary = summary,
+        Limited = true,
+        Limitations = new[] { limitation },
+    };
 
     private async Task<(ComponentFinding Finding, List<string> Notes)> RunStorageAsync(CancellationToken cancellationToken)
     {
@@ -202,17 +209,11 @@ internal sealed class CheckRunner
         {
             watch.Stop();
             _ui.Stage(++_stage, TotalStages, "Накопитель", "ошибка", watch.Elapsed);
-            return (new ComponentFinding
-            {
-                Component = ComponentId.Storage,
-                Title = "Накопитель",
-                Verdict = Verdict.Unknown,
-                Claimed = "не удалось прочитать",
-                Actual = "не удалось прочитать",
-                Summary = "Проверка накопителя не удалась: " + ex.Message,
-                Limited = true,
-                Limitations = new[] { "Накопитель пропущен из-за ошибки: " + ex.Message },
-            }, notes);
+            return (FailedFinding(
+                ComponentId.Storage,
+                "Накопитель",
+                "Проверка накопителя не удалась: " + ex.Message,
+                "Накопитель пропущен из-за ошибки: " + ex.Message), notes);
         }
 
         var finding = DiskAnalyzer.Analyze(disks);
@@ -323,16 +324,9 @@ internal sealed class CheckRunner
     {
         if (_options.IsBatch)
         {
-            return "SysInfoDeep-" + SanitizeFile(_machine.ShortId);
+            return "SysInfoDeep-" + ReportPaths.SanitizeFileName(_machine.ShortId);
         }
 
-        return $"SysInfoDeep-{SanitizeFile(_machine.HostName)}-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
-    }
-
-    private static string SanitizeFile(string value)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string(value.Select(c => invalid.Contains(c) ? '-' : c).ToArray());
-        return cleaned.Trim().Trim('.');
+        return $"SysInfoDeep-{ReportPaths.SanitizeFileName(_machine.HostName)}-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}";
     }
 }

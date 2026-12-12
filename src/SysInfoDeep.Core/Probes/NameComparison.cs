@@ -22,11 +22,7 @@ public static partial class NameComparison
             return string.Empty;
         }
 
-        string value = name.ToUpperInvariant();
-        value = value.Replace("(R)", string.Empty, StringComparison.Ordinal)
-                     .Replace("(TM)", string.Empty, StringComparison.Ordinal)
-                     .Replace("(C)", string.Empty, StringComparison.Ordinal)
-                     .Replace("CPU", string.Empty, StringComparison.Ordinal);
+        string value = StripVendorMarks(name.ToUpperInvariant()).Replace("CPU", string.Empty, StringComparison.Ordinal);
         value = WhitespaceRegex().Replace(value, " ").Trim();
         return value;
     }
@@ -39,11 +35,14 @@ public static partial class NameComparison
             return string.Empty;
         }
 
-        string value = name.Replace("(R)", string.Empty, StringComparison.Ordinal)
-                           .Replace("(TM)", string.Empty, StringComparison.Ordinal)
-                           .Replace("(C)", string.Empty, StringComparison.Ordinal);
-        return WhitespaceRegex().Replace(value, " ").Trim();
+        return WhitespaceRegex().Replace(StripVendorMarks(name), " ").Trim();
     }
+
+    /// <summary>Removes "(R)", "(TM)" and "(C)" without touching the rest of the string, case included.</summary>
+    private static string StripVendorMarks(string value) =>
+        value.Replace("(R)", string.Empty, StringComparison.Ordinal)
+             .Replace("(TM)", string.Empty, StringComparison.Ordinal)
+             .Replace("(C)", string.Empty, StringComparison.Ordinal);
 
     /// <summary>
     /// Model tokens that identify the chip: "I9-13900H", "N5095", "7430U", "5700X".

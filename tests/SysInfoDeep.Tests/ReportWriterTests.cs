@@ -119,6 +119,33 @@ public sealed class ReportWriterTests
             TestPaths.Delete(directory);
         }
     }
+
+    [Fact]
+    public void ComputeFileHash_MatchesSha256OfTheBytes()
+    {
+        string path = Path.Combine(TestPaths.CreateTempDirectory(), "probe.bin");
+        try
+        {
+            byte[] bytes = "SysInfoDeep"u8.ToArray();
+            File.WriteAllBytes(path, bytes);
+            string expected = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+            Assert.Equal(expected, PassportSnapshot.ComputeFileHash(path));
+        }
+        finally
+        {
+            TestPaths.Delete(Path.GetDirectoryName(path)!);
+        }
+    }
+
+    [Fact]
+    public void ComputeFileHash_IsEmptyWhenTheFileCannotBeRead()
+    {
+        // The portable FlashTester falls back to the embedded copy exactly when this returns empty.
+        string missing = Path.Combine(Path.GetTempPath(), "sysinfodeep-missing-" + Guid.NewGuid().ToString("N"));
+
+        Assert.Equal(string.Empty, PassportSnapshot.ComputeFileHash(missing));
+    }
 }
 
 public sealed class ReportPathsTests
@@ -202,5 +229,28 @@ public sealed class ReportPathsTests
         {
             TestPaths.Delete(exeDir);
         }
+    }
+
+    [Fact]
+    public void SanitizeFileName_ReplacesForbiddenCharactersAndTrims()
+    {
+        // The same rule the CLI applies to the host name and the batch short id.
+        Assert.Equal("ПК-01", ReportPaths.SanitizeFileName(" ПК:01. "));
+        Assert.Equal("TEST-LAPTOP", ReportPaths.SanitizeFileName("TEST-LAPTOP"));
+    }
+
+    [Fact]
+    public void Resolve_SanitizesTheBaseName()
+    {
+        var target = ReportPaths.Resolve(
+            outDirectory: null,
+            reportFile: null,
+            defaultBaseName: " ПК:01. ",
+            alsoJson: false,
+            executableDirectory: Path.GetTempPath(),
+            canWrite: _ => true);
+
+        Assert.Equal("ПК-01", target.BaseName);
+        Assert.Equal("ПК-01.md", Path.GetFileName(target.MarkdownPath));
     }
 }
