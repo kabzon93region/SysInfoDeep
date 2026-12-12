@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using SysInfoDeep.Core.Analysis;
 using SysInfoDeep.Core.Models;
@@ -14,7 +13,6 @@ public sealed record ReportFiles
     public required string DataHash { get; init; }
     public string MarkdownHash { get; init; } = string.Empty;
     public string TextHash { get; init; } = string.Empty;
-    public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
@@ -27,7 +25,6 @@ public static class ReportWriter
 
     public static ReportFiles Write(Passport passport, ReportTarget target)
     {
-        var warnings = new List<string>();
         var snapshot = PassportSnapshot.FromPassport(passport);
         string json = snapshot.ToJson();
         string dataHash = PassportSnapshot.ComputeHash(json);
@@ -55,7 +52,6 @@ public static class ReportWriter
             DataHash = dataHash,
             MarkdownHash = PassportSnapshot.ComputeFileHash(target.MarkdownPath),
             TextHash = PassportSnapshot.ComputeFileHash(target.TextPath),
-            Warnings = warnings,
         };
     }
 
@@ -316,7 +312,7 @@ public static class ReportWriter
         return builder.ToString();
     }
 
-    /// <summary>Used by tests to check that the report carries every required section.</summary>
+    /// <summary>Sections a complete passport must carry; the report tests check every one of them.</summary>
     public static IReadOnlyList<string> RequiredSections { get; } = new[]
     {
         "Сводка",
@@ -325,7 +321,4 @@ public static class ReportWriter
         "Контроль целостности",
         "SHA-256 данных",
     };
-
-    internal static string FormatSeconds(double seconds) =>
-        seconds.ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',');
 }

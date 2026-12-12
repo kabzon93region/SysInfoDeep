@@ -16,7 +16,6 @@
     <!-- Bundled FlashTester v0.4.1 (MIT). Extracted to %TEMP% at run time (FR-011, FR-024). -->
     <EmbeddedResource Include="..\..\third_party\FlashTester\flashtester.exe" LogicalName="SysInfoDeep.Storage.flashtester.exe" />
     <EmbeddedResource Include="..\..\third_party\FlashTester\LICENSE" LogicalName="SysInfoDeep.Storage.FlashTester.LICENSE.txt" />
-    <EmbeddedResource Include="..\..\third_party\FlashTester\README.md" LogicalName="SysInfoDeep.Storage.FlashTester.README.md" />
   </ItemGroup>
 
 </Project>

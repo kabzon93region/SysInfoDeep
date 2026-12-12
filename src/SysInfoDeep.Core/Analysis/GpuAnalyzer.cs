@@ -39,6 +39,14 @@ public static class GpuAnalyzer
             raw[key + ".driverVersion"] = adapter.DriverVersion;
         }
 
+        // WMI describes the same adapters from the other side (driver, WDDM version, PNP id).
+        // Keep it in the raw section: the probe paid for it, and the report is where a dispute
+        // is decided, so dropping it silently would lose evidence.
+        foreach (var pair in report.Raw)
+        {
+            raw[pair.Key] = pair.Value;
+        }
+
         if (adapters.Count == 0)
         {
             return new ComponentFinding

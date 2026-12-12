@@ -64,15 +64,3 @@ public sealed record DiskInfo
 
     public IReadOnlyList<string> Limitations { get; init; } = Array.Empty<string>();
 }
-
-/// <summary>Reads the disk passport (IOCTL, Identify, SMART) without writing anything.</summary>
-public interface IDiskInventory
-{
-    IReadOnlyList<DiskInfo> Read(IReadOnlyList<DiskInfo> basics);
-}
-
-/// <summary>Runs the bundled FlashTester probe on an explicitly chosen, non-system disk.</summary>
-public interface ICapacityProbe
-{
-    Task<CapacityProbeResult> ProbeAsync(DiskInfo disk, TimeSpan timeout, CancellationToken cancellationToken);
-}

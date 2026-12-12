@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -299,17 +298,5 @@ public static class FlashTesterJson
         }
 
         return null;
-    }
-
-    public static string Describe(FlashTesterDisk disk)
-    {
-        string model = string.Join(" ", new[] { disk.Vendor, disk.Product }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var builder = new StringBuilder(model);
-        if (disk.Usb?.Link is { Length: > 0 } link)
-        {
-            builder.Append(" (").Append(link).Append(')');
-        }
-
-        return builder.ToString();
     }
 }

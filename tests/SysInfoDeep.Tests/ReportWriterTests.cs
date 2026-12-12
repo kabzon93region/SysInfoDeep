@@ -121,6 +121,29 @@ public sealed class ReportWriterTests
     }
 
     [Fact]
+    public void MarkdownCarriesEveryRequiredSection()
+    {
+        var passport = TestData.Passport(TestData.Finding(ComponentId.Cpu, Verdict.Fake));
+        string directory = TestPaths.CreateTempDirectory();
+        try
+        {
+            var target = new ReportTarget { Directory = directory, BaseName = "sections", AlsoJson = false };
+            var files = ReportWriter.Write(passport, target);
+            string markdown = File.ReadAllText(files.MarkdownPath);
+
+            Assert.NotEmpty(ReportWriter.RequiredSections);
+            foreach (string section in ReportWriter.RequiredSections)
+            {
+                Assert.Contains(section, markdown);
+            }
+        }
+        finally
+        {
+            TestPaths.Delete(directory);
+        }
+    }
+
+    [Fact]
     public void ComputeFileHash_MatchesSha256OfTheBytes()
     {
         string path = Path.Combine(TestPaths.CreateTempDirectory(), "probe.bin");

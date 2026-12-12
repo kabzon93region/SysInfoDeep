@@ -7,7 +7,7 @@ namespace SysInfoDeep.Storage;
 /// Runs a real-capacity probe through the bundled FlashTester (FR-011, SC-001).
 /// Destructive by design: only a non-system, unprotected disk with explicit consent reaches it.
 /// </summary>
-public sealed class CapacityProbeRunner : ICapacityProbe
+public sealed class CapacityProbeRunner
 {
     private readonly FlashTesterClient _client;
 

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Security.Principal;
 
 namespace SysInfoDeep.Core.Native;
@@ -29,22 +28,6 @@ public static class Elevation
         catch (Exception)
         {
             return Environment.UserName;
-        }
-    }
-
-    /// <summary>Runs a native call that may throw and returns false instead of propagating.</summary>
-    public static bool TryRun(Action action, out string error)
-    {
-        try
-        {
-            action();
-            error = string.Empty;
-            return true;
-        }
-        catch (Exception ex) when (ex is ExternalException or DllNotFoundException or EntryPointNotFoundException)
-        {
-            error = ex.Message;
-            return false;
         }
     }
 }

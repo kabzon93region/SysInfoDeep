@@ -7,10 +7,6 @@ public static class Win32Native
 {
     public const uint SmbiosProviderSignature = 0x52534D42; // 'RSMB'
 
-    public const int ErrorSuccess = 0;
-    public const int ErrorInsufficientBuffer = 122;
-    public const int ErrorAccessDenied = 5;
-
     [StructLayout(LayoutKind.Sequential)]
     public struct MemoryStatusEx
     {

@@ -308,7 +308,7 @@ internal sealed class CheckRunner
         }
 
         _ui.Info(string.Empty);
-        _ui.Info("Проверить реальный объём (стирает диск!): SysInfoDeep.exe --probe <номер> --i-understand-data-loss");
+        _ui.Info($"Проверить реальный объём (стирает диск!): SysInfoDeep.exe --probe <номер> {SystemDiskGuard.ConsentFlag}");
         if (!string.IsNullOrWhiteSpace(locateNote))
         {
             _ui.Note(locateNote);

@@ -88,7 +88,9 @@ internal sealed class CliOptions
                     options.ListDisks = true;
                     continue;
 
-                case "--i-understand-data-loss":
+                // The flag text is the contract between the parser, the guard and the help screen,
+                // so it is read from the one constant instead of being copied here.
+                case SysInfoDeep.Storage.SystemDiskGuard.ConsentFlag:
                     options.ConsentGiven = true;
                     continue;
 
@@ -158,7 +160,9 @@ internal sealed class CliOptions
 
         if (options.ProbeDisk is not null && !options.ConsentGiven)
         {
-            options.Error = "Проверка реального объёма перезаписывает диск. Добавьте --i-understand-data-loss, если это ваш диск и данные не нужны.";
+            options.Error = "Проверка реального объёма перезаписывает диск. Добавьте " +
+                            SysInfoDeep.Storage.SystemDiskGuard.ConsentFlag +
+                            ", если это ваш диск и данные не нужны.";
             return options;
         }
 

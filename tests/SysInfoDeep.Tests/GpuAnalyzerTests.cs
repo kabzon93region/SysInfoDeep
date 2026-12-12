@@ -45,6 +45,29 @@ public sealed class GpuAnalyzerTests
     }
 
     [Fact]
+    public void WmiRawValues_ReachTheReport()
+    {
+        // The probe collects WMI rows for the same adapters; they belong in the raw section
+        // instead of being dropped between the probe and the report.
+        var report = new GpuReport
+        {
+            Adapters = new[] { Adapter("NVIDIA GeForce RTX 3060", 0x10DE, 0x2504, 12_000_000_000, "NVIDIA GeForce RTX 3060") },
+            Limitations = Array.Empty<string>(),
+            Raw = new Dictionary<string, string>
+            {
+                ["wmi.video[0].Name"] = "NVIDIA GeForce RTX 3060",
+                ["wmi.video[0].DriverVersion"] = "31.0.15.3699",
+            },
+        };
+
+        var finding = GpuAnalyzer.Analyze(report, SkuDatabase.Default);
+
+        Assert.Equal("NVIDIA GeForce RTX 3060", finding.Raw["wmi.video[0].Name"]);
+        Assert.Equal("31.0.15.3699", finding.Raw["wmi.video[0].DriverVersion"]);
+        Assert.Contains(finding.Raw.Keys, key => key.StartsWith("dxgi.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void WeakCardWithRtx4090Name_IsFake()
     {
         // 10DE:128B is a GT 710; the seller renamed it to RTX 4090.

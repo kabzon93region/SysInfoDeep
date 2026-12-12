@@ -21,7 +21,6 @@ public static class FlashTesterLocator
 
     private const string BinaryResource = "SysInfoDeep.Storage.flashtester.exe";
     private const string LicenseResource = "SysInfoDeep.Storage.FlashTester.LICENSE.txt";
-    private const string ReadmeResource = "SysInfoDeep.Storage.FlashTester.README.md";
 
     public static FlashTesterBinary? Locate(out string note)
     {
@@ -78,6 +77,10 @@ public static class FlashTesterLocator
             note = "Извлечь FlashTester во временную папку не удалось: " + ex.Message;
         }
 
+        // Keep the reason the temporary folder failed: without it the report only says that the
+        // fallback was used, which is useless when diagnosing a blocked machine.
+        string tempFailure = note;
+
         // 3. Last resort: drop it next to the exe (portable folder fallback).
         try
         {
@@ -86,7 +89,8 @@ public static class FlashTesterLocator
             string fallbackHash = PassportSnapshot.ComputeFileHash(fallback);
             if (fallbackHash == embeddedHash)
             {
-                note = "FlashTester извлечён рядом с exe (портативная папка).";
+                const string fallbackNote = "FlashTester извлечён рядом с exe (портативная папка).";
+                note = tempFailure.Length > 0 ? tempFailure + " " + fallbackNote : fallbackNote;
                 return new FlashTesterBinary(fallback, "папка с exe", fallbackHash, ExpectedVersion);
             }
         }
@@ -99,8 +103,6 @@ public static class FlashTesterLocator
     }
 
     public static string GetLicenseText() => ReadResourceText(LicenseResource);
-
-    public static string GetReadmeText() => ReadResourceText(ReadmeResource);
 
     private static string ReadResourceText(string name)
     {

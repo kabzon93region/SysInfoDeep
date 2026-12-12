@@ -210,7 +210,7 @@ internal sealed class ConsoleUi
         Console.WriteLine("  --quick                 быстрая проверка без записи на диск (по умолчанию)");
         Console.WriteLine("  --list                  показать диски и выйти (номер нужен для --probe)");
         Console.WriteLine("  --probe <номер>         проверить реальный объём диска (СТИРАЕТ ВСЁ на диске)");
-        Console.WriteLine("  --i-understand-data-loss  обязательное подтверждение для --probe");
+        Console.WriteLine($"  {Storage.SystemDiskGuard.ConsentFlag}  обязательное подтверждение для --probe");
         Console.WriteLine("  --probe-timeout <сек>   предел времени проверки диска (по умолчанию 300)");
         Console.WriteLine();
         Console.WriteLine("Куда сохранять:");

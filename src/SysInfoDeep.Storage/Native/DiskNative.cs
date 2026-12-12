@@ -177,8 +177,6 @@ internal static class DiskNative
         return text;
     }
 
-    public static int MapBusType(uint busType) => (int)busType;
-
     public static string BusName(uint busType) => busType switch
     {
         1 => "SCSI",
